@@ -166,6 +166,7 @@ function draw() {
   cam.style.transform = `translate(${C.px}px,${C.py}px) scale(${s}) rotateZ(${C.roll}deg) rotateX(${C.pitch}deg) rotateY(${C.yaw}deg) translate(${-cx}mm,${-cy}mm)`;
   const z = Math.round(C.zoom * 100) + '%';
   q('#vw-zoomval').textContent = z;
+  if (CUT.on) CUT.place(s, cx, cy);
 }
 function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } }
 function loop(now) {
@@ -208,14 +209,14 @@ function zoomAt(f, sx, sy) {
   if (z2 <= 1.001) { T.px *= z2; T.py *= z2; }
   T.zoom = z2; kick();
 }
-function view(name) { stopMotion(); const v = VIEWS[name]; T.yaw = wrapTo(C.yaw, v.yaw); T.pitch = wrapTo(C.pitch, v.pitch); T.roll = wrapTo(C.roll, v.roll); kick(); }
-function reset() { stopMotion(); T.yaw = wrapTo(C.yaw, HOME.yaw); T.pitch = wrapTo(C.pitch, HOME.pitch); T.roll = wrapTo(C.roll, HOME.roll); T.zoom = 1; T.px = 0; T.py = 0; kick(); }
+function view(name) { CUT.stop(); stopMotion(); const v = VIEWS[name]; T.yaw = wrapTo(C.yaw, v.yaw); T.pitch = wrapTo(C.pitch, v.pitch); T.roll = wrapTo(C.roll, v.roll); kick(); }
+function reset() { CUT.stop(); stopMotion(); T.yaw = wrapTo(C.yaw, HOME.yaw); T.pitch = wrapTo(C.pitch, HOME.pitch); T.roll = wrapTo(C.roll, HOME.roll); T.zoom = 1; T.px = 0; T.py = 0; kick(); }
 const ACT = {
   ccw: () => { stopMotion(); T.roll -= 30; }, cw: () => { stopMotion(); T.roll += 30; },
   fwd: () => { stopMotion(); T.pitch -= 30; }, back: () => { stopMotion(); T.pitch += 30; },
   spin: () => setSpin(!spinning), zin: () => zoomAt(1.35), zout: () => zoomAt(1 / 1.35), reset
 };
-qa('[data-act]').forEach(b => b.addEventListener('click', () => { hideHint(); ACT[b.dataset.act](); kick(); }));
+qa('[data-act]').forEach(b => b.addEventListener('click', () => { hideHint(); if (!/^z/.test(b.dataset.act)) CUT.stop(); ACT[b.dataset.act](); kick(); }));
 qa('[data-view]').forEach(b => b.addEventListener('click', () => { hideHint(); view(b.dataset.view); }));
 qa('[data-mode]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; qa('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b)); }));
 
@@ -242,15 +243,75 @@ function cutOut(done) {
   else go();
 }
 // 第二刀：闔上封面，沿心形剪下
-function tearOut(done) {
-  if (M.hang > 1e-3) { animTo('hang', 0, () => tearOut(done), 700); return; }
-  const go = () => animTo('p', 1, () => animTo('tear', 1, done, 1900));
+function tearOut(done, byHand) {
+  if (M.hang > 1e-3) { animTo('hang', 0, () => tearOut(done, byHand), 700); return; }
+  const go = () => animTo('p', 1, () => { if (byHand && M.tear < 1e-3) CUT.start(done); else animTo('tear', 1, done, 1900); });
   if (M.cut2 < 1 - 1e-3) cutOut(go); else go();
 }
 function hangUp(done) { tearOut(() => { view('hang'); animTo('hang', 1, done, 1200); }); }
 const PREP = [['攤平', foldTo(0)], ['摺成口袋', foldTo(1 / 3)], ['放入鈔票', foldTo(2 / 3)], ['蓋上封面', foldTo(1)]].map(([t, run]) => ({ t, g: 0, run }));
 POCKET.steps = [...PREP, { t: '打開封面', g: 1, run: foldTo(2 / 3) }];
-HEARTM.steps = [...PREP, { t: '剪掉明細頁', g: 1, run: cutOut }, { t: '剪下心形', g: 1, run: tearOut }, { t: '掛上衣櫃桿', g: 1, run: hangUp }];
+HEARTM.steps = [...PREP, { t: '剪掉明細頁', g: 1, run: cutOut }, { t: '剪下心形', g: 1, run: done => tearOut(done, !playing) }, { t: '掛上衣櫃桿', g: 1, run: hangUp }];
+
+/* ---------- 沿線剪下心形：剪刀沿正面那半顆心的剪裁線走，剪過的線不會復原 ---------- */
+const CUT = (() => {
+  const svg = q('#vw-cut'), g = q('#vw-cut-g'), grip = q('#vw-grip'), bar = q('#vw-cutbar'), b1 = grip.querySelector('.b1'), b2 = grip.querySelector('.b2');
+  // 正面看得到的是 x ≥ 0 的半顆心：從上緣的摺線剪到心尖
+  const n = HPTS.length, first = HPTS.findIndex((p, i) => p[0] >= 0 && HPTS[(i + n - 1) % n][0] < 0);
+  let pts = []; for (let i = 0; i < n; i++) { const p = HPTS[(Math.max(0, first) + i) % n]; if (p[0] >= 0) pts.push(p); }
+  if (pts[0][1] > pts[pts.length - 1][1]) pts.reverse();
+  const len = [0]; for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const L = len[len.length - 1];
+  const at = d => { let i = 1; while (i < len.length - 1 && len[i] < d) i++; const k = c01((d - len[i - 1]) / ((len[i] - len[i - 1]) || 1)), a = pts[i - 1], b = pts[i]; return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k }; };
+  const upTo = d => 'M' + pts.filter((_, i) => len[i] < d).concat([[at(d).x, at(d).y]]).map(p => p.map(v => v.toFixed(2)).join(',')).join('L');
+  g.querySelector('.todo').setAttribute('d', upTo(L));
+  const self = { on: false }; let u = 0, m = null, done = null, held = false, auto = 0;
+  const paint = () => {
+    g.querySelector('.done').setAttribute('d', upTo(Math.max(.01, u)));
+    if (m) {
+      const p = at(u), a = at(Math.max(0, u - 1.5)), b = at(Math.min(L, u + 3)), ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, open = 13 + 11 * Math.cos(u * .42);
+      grip.setAttribute('transform', `translate(${m.x + p.x * m.k} ${m.y + p.y * m.k})`);
+      grip.querySelector('.sc').setAttribute('transform', `rotate(${ang})`);
+      b1.setAttribute('transform', `rotate(${-open})`); b2.setAttribute('transform', `rotate(${open})`);
+    }
+    grip.setAttribute('aria-valuenow', Math.round(u / L * 100)); grip.setAttribute('aria-valuetext', `已剪開 ${Math.round(u / L * 100)}%`);
+  };
+  self.place = (s, cx, cy) => {
+    const k = s * MMPX; m = { k, x: stage.clientWidth / 2 + C.px - cx * k, y: stage.clientHeight * .46 + C.py - cy * k };
+    g.setAttribute('transform', `translate(${m.x} ${m.y}) scale(${k})`); paint();
+  };
+  const show = on => { self.on = on; svg.toggleAttribute('hidden', !on); bar.hidden = !on; stage.classList.toggle('is-cut', on); };
+  self.stop = () => { if (!self.on) return; cancelAnimationFrame(auto); auto = 0; held = false; grip.classList.remove('on'); show(false); done = null; };
+  self.start = cb => {
+    stopMotion(); Object.entries({ ...VIEWS.front, zoom: 1, px: 0, py: 0 }).forEach(([k, v]) => { T[k] = k in VIEWS.front ? wrapTo(C[k], v) : v; });
+    u = 0; done = cb; show(true); q('#vw-now').textContent = `${M.name}｜貴賓收到後：剪下心形`; kick();
+  };
+  const finish = () => { const cb = done; self.stop(); q('#vw-now').textContent = '剪好了，攤開是一整顆心'; animTo('tear', 1, cb, 1900); };
+  const advance = d => { u = clamp(d, u, L); paint(); if (u >= L * .985) finish(); };
+  const follow = e => {
+    const r = stage.getBoundingClientRect(), x = (e.clientX - r.left - m.x) / m.k, y = (e.clientY - r.top - m.y) / m.k;
+    let best = u, bd = 1e9;
+    for (let d = u; d <= Math.min(L, u + L * .12); d += 1) { const p = at(d), q2 = Math.hypot(p.x - x, p.y - y); if (q2 < bd) { bd = q2; best = d; } }
+    if (bd * m.k < 64) advance(best);   // 離線太遠就停著等，不會亂剪
+  };
+  grip.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); cancelAnimationFrame(auto); auto = 0; held = true; grip.setPointerCapture(e.pointerId); grip.classList.add('on'); });
+  grip.addEventListener('pointermove', e => { if (!held) return; const list = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const c of list.length ? list : [e]) { if (!self.on) break; follow(c); } });
+  ['pointerup', 'pointercancel'].forEach(t => grip.addEventListener(t, () => { held = false; grip.classList.remove('on'); }));
+  grip.addEventListener('keydown', e => { if (!['ArrowRight', 'ArrowDown', 'End'].includes(e.key)) return; e.preventDefault(); e.stopPropagation(); advance(e.key === 'End' ? L : u + L * .05); });
+  q('#vw-autocut').addEventListener('click', () => {
+    if (auto) return; if (reduce.matches) { finish(); return; }
+    let t0 = performance.now(); const step = now => { const dt = Math.min(64, now - t0); t0 = now; auto = requestAnimationFrame(step); advance(u + L * dt / 2200); }; auto = requestAnimationFrame(step);
+  });
+  return self;
+})();
+{
+  const go = document.getElementById('cut-start');
+  if (go) go.addEventListener('click', () => {
+    root.scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'start' });
+    hideHint(); stopPlay(); setModel('heart'); setDims(false); fold = null;
+    runStep(5); stage.focus({ preventScroll: true });
+  });
+}
 
 function markStep(i) {
   M.cur = i;
@@ -262,7 +323,7 @@ function syncRestore() {
   const show = M === HEARTM && (HEARTM.tear > 1e-3 || HEARTM.cut2 > 1e-3);
   if (b.hidden === show) b.hidden = !show;
 }
-function runStep(i, done) { markStep(i); M.steps[i].run(done); }
+function runStep(i, done) { CUT.stop(); markStep(i); M.steps[i].run(done); }
 function buildSteps() {
   const box = q('#vw-steps'); box.innerHTML = '';
   GROUPS.forEach((name, g) => {
@@ -280,7 +341,7 @@ function buildSteps() {
   });
   markStep(M.cur); syncRestore();
 }
-q('#vw-restore').addEventListener('click', () => { stopPlay(); hideHint(); setDims(false); markStep(3); restore(); });
+q('#vw-restore').addEventListener('click', () => { CUT.stop(); stopPlay(); hideHint(); setDims(false); markStep(3); restore(); });
 q('#vw-dims').addEventListener('click', () => {
   stopPlay(); hideHint();
   if (dimsOn) { setDims(false); return; }
@@ -289,6 +350,7 @@ q('#vw-dims').addEventListener('click', () => {
 });
 function stopPlay() { playing = false; q('#vw-play span').textContent = '播放全程'; q('#vw-play svg').innerHTML = '<path d="M4 2.5v11l9-5.5z"/>'; }
 q('#vw-play').addEventListener('click', () => {
+  CUT.stop();
   hideHint();
   if (playing) { stopPlay(); fold = null; return; }
   playing = true; q('#vw-play span').textContent = '暫停'; q('#vw-play svg').innerHTML = '<path d="M4 3h3v10H4zM9 3h3v10H9z"/>';
@@ -306,7 +368,7 @@ q('#vw-play').addEventListener('click', () => {
 
 /* ---------- product switch ---------- */
 function setModel(key, focusTab) {
-  if (MODELS[key] === M) return; stopPlay(); fold = null;
+  if (MODELS[key] === M) return; CUT.stop(); stopPlay(); fold = null;
   const old = M; M = MODELS[key];
   old.el.hidden = true; setTimeout(() => { if (old !== M) old.el.classList.add('is-gone'); }, reduce.matches ? 0 : 330);
   M.el.classList.remove('is-gone'); requestAnimationFrame(() => { M.el.hidden = false; });
@@ -340,7 +402,7 @@ function rotDelta(dx, dy) { // drag direction follows the screen, even after the
 }
 stage.addEventListener('contextmenu', e => e.preventDefault());
 stage.addEventListener('pointerdown', e => {
-  if (e.target.closest('.vw-dock, .vw-restore')) return;
+  if (CUT.on || e.target.closest('.vw-dock, .vw-restore, .vw-cutbar')) return;
   stage.setPointerCapture(e.pointerId); hideHint(); stopMotion();
   pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
   dragging = true; hist = [];
@@ -381,7 +443,7 @@ function endPointer(e) {
 }
 stage.addEventListener('pointerup', endPointer); stage.addEventListener('pointercancel', endPointer);
 stage.addEventListener('dblclick', e => {
-  if (e.target.closest('.vw-dock')) return; hideHint();
+  if (CUT.on || e.target.closest('.vw-dock')) return; hideHint();
   const r = stage.getBoundingClientRect();
   if (T.zoom < 1.6) zoomAt(2.6 / T.zoom, e.clientX - r.left, e.clientY - r.top); else { T.zoom = 1; T.px = 0; T.py = 0; kick(); }
 });
@@ -398,7 +460,9 @@ stage.addEventListener('wheel', e => {
 /* ---------- keyboard (instant, never animated) ---------- */
 stage.addEventListener('keydown', e => {
   const k = e.key, map = { ArrowLeft: ['yaw', -15], ArrowRight: ['yaw', 15], ArrowUp: ['pitch', 15], ArrowDown: ['pitch', -15], q: ['roll', -15], Q: ['roll', -15], e: ['roll', 15], E: ['roll', 15] };
+  if (CUT.on && e.target !== stage) return;
   let hit = true; hideHint();
+  if (CUT.on && (map[k] || k === '0' || k === ' ')) CUT.stop();
   if (map[k]) { stopMotion(); T[map[k][0]] += map[k][1]; }
   else if (k === '+' || k === '=') zoomAt(1.25); else if (k === '-' || k === '_') zoomAt(.8);
   else if (k === '0') reset(); else if (k === ' ') setSpin(!spinning);

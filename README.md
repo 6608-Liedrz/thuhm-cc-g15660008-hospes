@@ -15,7 +15,7 @@
 
 ## 線上瀏覽
 
-GitHub Pages：https://6608-liedrz.github.io/thu-hospitality-creative/
+GitHub Pages：https://6608-liedrz.github.io/thuhm-cc-g15660008-hospes/
 
 ## 在自己的電腦上看
 

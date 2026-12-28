@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC, PARTS = ROOT / 'src', ROOT / 'src' / 'partials'
-REPO = 'https://github.com/6608-Liedrz/thu-hospitality-creative'
+REPO = 'https://github.com/6608-Liedrz/thuhm-cc-g15660008-hospes'
 
 NAV_ITEMS = [('index', 'index.html', '概覽'), ('products', 'products.html', '產品'), ('customize', 'customize.html', '訂製')]
 NAV_PARENT = {'envelope': 'products', 'toothbrush': 'products', 'sachet': 'products'}   # 產品頁在導覽列標成「產品」
