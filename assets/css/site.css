@@ -543,7 +543,7 @@ button.btn { font-family: inherit; cursor: pointer; }
 .page-head.on-sea, .ch-sea { background: #DCE8EF; }   /* 杯中最淺一層的藍 */
 .on-night :focus-visible { outline-color: var(--yellow); }
 .page-head .lead + .lead { margin-top: .7em; }
-.hero-pic svg { width: 100%; height: auto; max-height: min(560px, 66svh); }
+.hero-pic svg, .hero-pic img { width: 100%; height: auto; max-height: min(560px, 66svh); object-fit: contain; }
 .is-sun { background: var(--yellow); padding: clamp(20px, 3vw, 44px); }
 .is-sun svg { width: 100%; height: auto; }
 .page-head + .band { border-top: 0; }
@@ -557,6 +557,7 @@ button.btn { font-family: inherit; cursor: pointer; }
 .next-guest p { font-size: var(--t-lead); }
 .next-guest a:hover .btn { background: var(--yellow); border-color: var(--yellow); color: var(--ink); }
 .ng-pic svg { width: 100%; height: auto; max-height: 240px; }
+.ng-pic > img { width: 100%; height: auto; max-height: 260px; object-fit: contain; }
 .next-env { display: flex; gap: 16px; justify-content: center; }
 .next-env img { width: 118px; height: auto; }
 
@@ -700,6 +701,15 @@ body.railed { --nav-h: 52px; }
 .z3 img { width: 100%; height: 100%; left: 0; top: 0; } .z4 img { width: 122%; left: -14%; bottom: 0; }
 .closeup h3 { margin: 16px 0 4px; } .closeup li p { margin: 0; }
 
+/* 系の味道：四件產品站在同一條地平線上，說明對齊在各自下面 */
+.shelf { list-style: none; margin: 0; padding: clamp(12px, 2vw, 28px) clamp(16px, 2.6vw, 40px) clamp(28px, 3vw, 44px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(12px, 2vw, 32px); background: #FBF3D2; text-align: center; }
+.shelf img { width: 100%; height: auto; }
+.shelf h3 { margin: 4px 0 4px; }
+.shelf p { margin: 0; line-height: 1.7; text-wrap: balance; }
+.note.is-c { text-align: center; margin: 14px 0 0; }
+@media (max-width: 960px) { .shelf { grid-template-columns: 1fr 1fr; row-gap: 28px; } }
+@media (max-width: 480px) { .shelf { padding-inline: 12px; } .shelf p { font-size: var(--t-s); } }
+
 /* 物件一字排開，說明對齊在各自下面 */
 .lineup { margin: 0; }
 .lineup svg { width: 100%; height: auto; max-height: 480px; }
@@ -767,10 +777,11 @@ body.railed { --nav-h: 52px; }
 
 /* 氣味：字寫在杯中的層次裡 */
 .cups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 3vw, 44px); }
-.cup-art { background: #fff; overflow: hidden; }
-.cup-art p { margin: 0; padding: 26px 22px 34px; font-size: var(--t-h3); font-weight: 700; line-height: 1.5; color: #3B3939; text-align: center; border-top: 4px solid #fff; border-radius: 50% 50% 0 0 / 26px 26px 0 0; margin-top: -20px; position: relative; }
-.cup-art p:first-child { margin-top: 0; border-top: 0; }
-.cup-art p:last-child { padding-bottom: 28px; }
+/* 三層分開浮著：每一層上緣拱起、下緣用同一條弧線挖空，間距處處一樣寬，底下沒有白底 */
+.cup-art { --dome: 28px; --gap: 12px; }
+.cup-art p { margin: calc(var(--gap) - var(--dome)) 0 0; padding: 34px 22px calc(26px + var(--dome)); font-size: var(--t-h3); font-weight: 700; line-height: 1.5; color: #3B3939; text-align: center; border-radius: 50% 50% 0 0 / var(--dome) var(--dome) 0 0; -webkit-mask: radial-gradient(50% var(--dome) at 50% 100%, transparent 98%, #000 100%); mask: radial-gradient(50% var(--dome) at 50% 100%, transparent 98%, #000 100%); }
+.cup-art p:first-child { margin-top: 0; }
+.cup-art p:last-child { padding-bottom: 34px; -webkit-mask: none; mask: none; }
 .cup-art small { display: block; font-weight: 400; color: inherit; }
 .cup-art .deep { color: #fff; }
 .cup h3 { margin: 18px 0 4px; font-size: clamp(22px, 2vw, 27px); } .cup > p { margin: 0; }
@@ -819,7 +830,7 @@ body.railed { --nav-h: 52px; }
 .g-two .lineup { max-width: 860px; margin-inline: auto; } .g-two .lineup svg { max-height: 420px; }
 .g-two .actions { justify-content: center; margin-top: 36px; }
 .g-three .wrap { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
-.g-wide svg { width: 100%; height: auto; }
+.g-wide svg, .g-wide img { width: 100%; height: auto; }
 .quick { border-top: 0; }
 .quick ul { gap: 14px; }
 .quick a, .quick li + li a { border: 0; padding: 12px 18px; background: rgba(255, 255, 255, .42); transition: background .2s; }

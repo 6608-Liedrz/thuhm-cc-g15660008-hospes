@@ -53,6 +53,7 @@ tools/
   build_site.py           組裝網站
   outline_text.py         把信封圖稿的文字轉成外框（改字後要跑）
   render_open.py          口布打開後的平面圖
+  scent/                  系の味道產品圖（C++ 光線追蹤＋去雜訊）
   render_share.py         貼網址時出現的分享縮圖
   render_faces.py         把酬勞袋向量稿轉成 3D 與內頁用的圖片（向量稿改過才需要跑）
   shot.py                 開發用截圖（需要 Playwright）

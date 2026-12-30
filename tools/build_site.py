@@ -127,7 +127,7 @@ def sides(guest, host):
 
 NEXT = {
     'envelope': ('toothbrush.html', '下一位客人：出門住宿的高中生', '旅館不再擺牙刷了，他們怎麼辦？', '看旅行牙刷盒', '{{PART:toothbrush-hero.svg}}'),
-    'toothbrush': ('sachet.html', '最後一位客人：系上自己', '照顧別人的人，記得自己是什麼味道嗎？', '看系の味道', '{{PART:sachet-hero.svg}}'),
+    'toothbrush': ('sachet.html', '最後一位客人：系上自己', '照顧別人的人，記得自己是什麼味道嗎？', '看系の味道', '{{SCENT:group|340px|deco}}'),
     'sachet': ('index.html#epilogue', '三位客人都見過了', '接下來，想請系上一起決定三件事。', '看要決定的事', '<span class="next-env">{{PIC:heart-front||200px}}{{PIC:pocket-front||200px}}</span>'),
 }
 
@@ -148,6 +148,25 @@ def pic(name, alt, sizes, eager=False):
     w, h, sm = SIZE[name]
     return (f'<img src="assets/img/env/{name}-s.webp" srcset="assets/img/env/{name}-s.webp {sm}w, assets/img/env/{name}.webp {w}w" sizes="{sizes}" '
             f'alt="{alt}" width="{w}" height="{h}"' + (' fetchpriority="high">' if eager else ' loading="lazy">'))
+
+
+SCENT_ALT = {
+    'group': '系の味道四件產品：相思木蓋的厚底玻璃擴香杯、插在木座上的三色香片卡、摺成三層的亞麻香包、相思木蓋的精油滾珠',
+    'diffuser': '藤枝擴香：厚底玻璃杯裝著茶湯色的香，相思木杯蓋，放在深灰陶托上',
+    'cards': '香片卡：米白棉紙卡壓著四道茶湯弧線，插在綠、茶、酒紅三色斜口卡套裡，立在相思木座上',
+    'sachet': '衣櫃香包：亞麻布斜斜摺出由淺到深的四層，縫線外露，上方有相思木珠和酒紅掛繩',
+    'roller': '精油滾珠：茶色玻璃瓶、金色細環、相思木瓶蓋，一瓶立著，一瓶打開露出鋼珠'}
+
+
+def scent(spec):
+    """系の味道產品圖。{{SCENT:名稱|顯示寬度|eager 或 deco}}。圖由 tools/scent 算出，不是照片也不是 AI 生圖"""
+    name, sizes, mode = (spec.split('|') + ['', ''])[:3]
+    alt = '' if mode == 'deco' else SCENT_ALT[name]
+    load = ' fetchpriority="high"' if mode == 'eager' else ' loading="lazy"'
+    if name == 'group':
+        return (f'<img src="assets/img/scent/group-s.webp" srcset="assets/img/scent/group-s.webp 750w, assets/img/scent/group.webp 1500w" sizes="{sizes}" '
+                f'alt="{alt}" width="1500" height="1160"{load}>')
+    return f'<img src="assets/img/scent/{name}.webp" alt="{alt}" width="640" height="840"{load}>'
 
 
 def stack(m):
@@ -209,6 +228,7 @@ def build():
         t = re.sub(r'\{\{PART:([\w.-]+)\}\}', lambda m: unique((PARTS / m.group(1)).read_text(), m.group(1)), t)
         t = re.sub(r'\{\{PIC:([\w-]+)\|(.*?)\|(.*?)(\|eager)?\}\}', lambda m: pic(m.group(1), m.group(2), m.group(3), bool(m.group(4))), t)
         t = re.sub(r'<table class="ledger[^"]*"[^>]*>.*?</table>', stack, t, flags=re.S)
+        t = re.sub(r'\{\{SCENT:(.*?)\}\}', lambda m: scent(m.group(1)), t)
         assert '{{' not in t, f'{href}: 尚有未替換的模板標記'
         t = stamp(t)
         (ROOT / href).write_text(t)
