@@ -561,3 +561,4 @@ button.btn { font-family: inherit; cursor: pointer; }
 @media (max-width: 860px) { .site-nav li a { padding: 0 8px; font-size: 16px; } .site-nav ul { margin-inline: -8px; justify-content: space-between; } .site-nav li a::after { left: 6px; right: 6px; } }
 @media (max-width: 380px) { .site-nav li a { padding: 0 4px; font-size: 15px; } .site-nav li a::after { left: 2px; right: 2px; } }
 @media (max-width: 380px) { .specs.cz-spec-list { grid-template-columns: max-content minmax(0, 1fr); gap: 0 10px; } .cz-spec-list dd { min-width: 0; overflow-wrap: anywhere; } }
+@media (max-width: 380px) { .cz-table { font-size: 15px; } .cz-table th, .cz-table td { padding-right: 6px; } }
