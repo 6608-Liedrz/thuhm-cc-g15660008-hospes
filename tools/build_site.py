@@ -24,10 +24,10 @@ SITE = 'https://6608-liedrz.github.io/thuhm-cc-g15660008-hospes/'
 
 # 導覽列直接列出每件產品，不必先點「產品」才知道有什麼
 NAV_ITEMS = [('index', 'index.html', '首頁'), ('envelope', 'envelope.html', '酬勞袋'), ('toothbrush', 'toothbrush.html', '牙刷盒'),
-             ('sachet', 'sachet.html', '系的味道'), ('customize', 'customize.html', '訂製')]
+             ('sachet', 'sachet.html', '系の味道'), ('customize', 'customize.html', '訂製')]
 NAV_PARENT = {}
 PAGES = [('index', 'index.html', '首頁'), ('products', 'products.html', '轉址'), ('envelope', 'envelope.html', '酬勞袋'),
-         ('toothbrush', 'toothbrush.html', '旅行牙刷盒'), ('sachet', 'sachet.html', '系的味道'),
+         ('toothbrush', 'toothbrush.html', '旅行牙刷盒'), ('sachet', 'sachet.html', '系の味道'),
          ('customize', 'customize.html', '訂製'), ('privacy', 'privacy.html', '隱私與 Cookie')]
 EXTRA = []
 
@@ -127,7 +127,7 @@ def sides(guest, host):
 
 NEXT = {
     'envelope': ('toothbrush.html', '下一位客人：出門住宿的高中生', '旅館不再擺牙刷了，他們怎麼辦？', '看旅行牙刷盒', '{{PART:toothbrush-hero.svg}}'),
-    'toothbrush': ('sachet.html', '最後一位客人：系上自己', '照顧別人的人，記得自己是什麼味道嗎？', '看系的味道', '{{PART:sachet-hero.svg}}'),
+    'toothbrush': ('sachet.html', '最後一位客人：系上自己', '照顧別人的人，記得自己是什麼味道嗎？', '看系の味道', '{{PART:sachet-hero.svg}}'),
     'sachet': ('index.html#epilogue', '三位客人都見過了', '接下來，想請系上一起決定三件事。', '看要決定的事', '<span class="next-env">{{PIC:heart-front||200px}}{{PIC:pocket-front||200px}}</span>'),
 }
 
@@ -174,7 +174,7 @@ def foot():
 <p>指導老師：朱惠玲老師　設計與報告：立言</p>
 <p>本網站為課程設計提案，圖面皆為模擬示意，實際成品以打樣為準。</p>
 </div>
-<nav aria-label="頁尾連結"><a href="index.html">首頁</a><a href="envelope.html">酬勞袋</a><a href="toothbrush.html">牙刷盒</a><a href="sachet.html">系的味道</a><a href="customize.html">訂製</a><a href="privacy.html">隱私與 Cookie</a><a href="{REPO}">GitHub</a></nav>
+<nav aria-label="頁尾連結"><a href="index.html">首頁</a><a href="envelope.html">酬勞袋</a><a href="toothbrush.html">牙刷盒</a><a href="sachet.html">系の味道</a><a href="customize.html">訂製</a><a href="privacy.html">隱私與 Cookie</a><a href="{REPO}">GitHub</a></nav>
 </div></footer>'''
 
 

@@ -1,4 +1,4 @@
-"""系的味道：產品家族示意圖（向量繪製，非 AI 生成）。
+"""系の味道：產品家族示意圖（向量繪製，非 AI 生成）。
 
 和旅行牙刷盒同一套外觀語言：白與米白、霧面材質、品牌只用一行很小的 THU HOSPITALITY。
 由左至右：藤枝擴香（系辦常駐）、香片卡（夾進信封與資料）、香包（衣櫃）、精油滾珠（隨身）。
@@ -71,7 +71,7 @@ def roller(p, x, y):
 
 p = 'sc'
 hero = (f'<svg viewBox="0 34 300 196" role="img" aria-labelledby="sc-t" xmlns="http://www.w3.org/2000/svg">'
-        f'<title id="sc-t">系的味道產品家族示意：左起藤枝擴香、香片卡、香包、精油滾珠，白與米白，只有一行很小的 THU HOSPITALITY</title>'
+        f'<title id="sc-t">系の味道產品家族示意：左起藤枝擴香、香片卡、香包、精油滾珠，白與米白，只有一行很小的 THU HOSPITALITY</title>'
         f'<defs>{defs(p)}</defs>'
         + diffuser(p, 14, 222) + card(p, 92, 222) + sachet(p, 160, 222) + roller(p, 252, 222) + '</svg>')
 open(OUT + 'sachet-hero.svg', 'w').write(hero)
