@@ -216,9 +216,9 @@
     const css = getComputedStyle(page), v = k => css.getPropertyValue(k).trim().replace('#', '').toUpperCase();
     const list = state.v === '1'
       ? [['外層底色', state.body], ['外層細格紋', state.tex === '0' ? null : v('--cz-grid')], ['明細卡', state.card],
-         ['封面與謝詞文字', v('--cz-on-body')], ['明細卡文字', '1D2B4A'], ['實發金額', v('--cz-accent')], ['系徽黃圓、卡片圓點', 'FDDB5D'], ['系徽筆刷', '595757']]
-      : [['底色', state.ground], ['布紋（45% 網）', state.line], ['實發金額、心裡的英文', v('--cz-mark')], ['心形、明細卡', 'F5F1E8'],
-         ['正面系名、背面聯絡資訊、謝詞', v('--cz-on-ground')], ['明細卡文字', '1D2B4A'],
+         ['封面、背面與內頁文字', v('--cz-on-body')], ['明細卡文字', '1D2B4A'], ['實發金額', v('--cz-accent')], ['系徽黃圓、卡片圓點', 'FDDB5D'], ['系徽筆刷', '595757']]
+      : [['底色', state.ground], ['布紋（45% 網）', state.line], ['實發金額、謹致與底線', v('--cz-mark')], ['心形、明細卡', 'F5F1E8'],
+         ['正面系名、背面聯絡資訊、內頁文字', v('--cz-on-ground')], ['明細卡文字', '1D2B4A'],
          [LAYERS[state.motif][0], state.motif === 'tea' ? 'FDDB5D' : `${state.ground}`, LAYERS[state.motif][1]], ['系徽黃圓', 'FDDB5D'], ['系徽筆刷', '595757']];
     $('#cz-cmyk').innerHTML = list.filter(r => r[1]).map(([name, h, note]) => {
       const [k, src] = cmyk(h);
