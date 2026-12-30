@@ -848,3 +848,10 @@ body.railed { --nav-h: 52px; }
 .quick { padding-bottom: 20px; }
 .is-pic .cz-swatches { margin-top: 6px; }
 .cz-pic span { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* 視覺對齊：以眼睛看到的邊為準，不是字框的邊 */
+.brand img, .ch-home img { transform: translateY(9.4%); }                    /* 系徽檔案下方有空白，數學置中會偏高 */
+.opening h1, .page-head h1, .cz-head h1 { margin-left: -.035em; }            /* 字越大，字框留白越多 */
+.hook, .g-text h2, .end-title, .say h2, #series-h, #h-flow, #h-uses, .fact h2, .next-guest h2 { margin-left: -.03em; }
+.f-num b { margin-left: -.045em; }
+.hang { display: inline-block; width: 0; white-space: nowrap; }              /* 行尾標點掛在版心外 */

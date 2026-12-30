@@ -76,6 +76,8 @@ SIDE_N = [0]
 
 def sides(guest, host):
     """兩邊都得到：同一顆心，左半是客人、右半是主人。{{SIDES:客人得到|主人得到}}"""
+    # 「／」是斷行；行尾的逗號、頓號掛在版心外，左右邊界才會齊
+    guest, host = ('<br>'.join(re.sub(r'([，、。])$', r'<span class="hang">\1</span>', x) for x in t.split('／')) for t in (guest, host))
     SIDE_N[0] += 1
     n = SIDE_N[0]
     d = re.search(r'id="h3-heart" d="([^"]*)"', (PARTS / 'heart3-defs.svg').read_text()).group(1)
