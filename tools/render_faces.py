@@ -22,7 +22,7 @@ def main():
         b = p.chromium.launch(channel='chrome')
         g = b.new_page(viewport={'width': 1000, 'height': 1000}, device_scale_factor=2.6)
 
-        def shot(svg, name, q=80):
+        def shot(svg, name, q=76):
             g.set_content(f'<meta charset=utf8><base href="http://localhost:8765/"><link rel="stylesheet" href="assets/fonts/noto-sans-tc.css">'
                           f'<style>body{{margin:0;background:transparent;font-family:"Noto Sans TC"}}#s{{display:inline-block;line-height:0;{VARS}}}#s>svg{{display:block}}.num{{display:none}}</style>{DEFS}<div id="s">{svg}</div>')
             g.evaluate('document.fonts.ready')
@@ -31,6 +31,9 @@ def main():
             if im.mode == 'RGBA' and im.getextrema()[3][0] == 255:
                 im = im.convert('RGB')
             im.save(OUT / f'{name}.webp', quality=q, method=6)
+            if name in ('heart-front', 'heart-open', 'pocket-front', 'pocket-p3-front'):   # 內頁用的小尺寸
+                w = 900 if name == 'heart-open' else 520
+                im.resize((w, round(im.height * w / im.width)), Image.LANCZOS).save(OUT / f'{name}-s.webp', quality=82, method=6)
             return im.size
 
         for model, src in (('pocket', 'envelope-viewer.html'), ('heart', 'heart3-viewer.html')):
@@ -44,7 +47,7 @@ def main():
                 if not re.sub(r'<svg[^>]*>|</svg>|\s', '', svg):
                     return f'<div class="face {m.group(1)}"></div>'
                 print(name, shot(svg, name), (OUT / f'{name}.webp').stat().st_size)
-                return (f'<div class="face {m.group(1)}"><img src="assets/img/env/{name}.webp" alt="" decoding="async" draggable="false" '
+                return (f'<div class="face {m.group(1)}"><img data-src="assets/img/env/{name}.webp" alt="" decoding="async" draggable="false" '
                         f'style="width:{float(w):g}mm;height:{float(h):g}mm"></div>')
             (PARTS / f'{model}-faces.html').write_text(FACE.sub(face, t))
         # 內頁用的平面圖

@@ -3,7 +3,7 @@
   const CREAM = '#F5F1E8', INK = '#1D2B4A', LOGO_Y = '#FDDB5D';
   const MODELS = {
     1: {
-      name: '版本一・三摺口袋',
+      name: '口布',
       views: [['a', '正面'], ['b', '打開']],
       parts: [
         { key: 'body', name: '外層', hint: '封面與內頁的滿版底色', custom: true, def: '7C2032',
@@ -15,7 +15,7 @@
       ],
     },
     2: {
-      name: '版本二・心形',
+      name: '心形',
       views: [['a', '正面'], ['b', '背面'], ['c', '打開']],
       parts: [
         { key: 'ground', name: '底色', hint: '信封的滿版顏色，杯中的四層會跟著變', custom: true, def: '0066A1',
@@ -60,12 +60,12 @@
   /* ---------- 狀態：網址 # 後面 ---------- */
   const $ = s => document.querySelector(s);
   const form = $('#cz-form'), partsBox = $('#cz-parts'), page = document.body;
-  let state = { v: '1' }, view = 'a';
+  let state = { v: '2' }, view = 'a';
 
   function defaults(v) { const s = { v }; MODELS[v].parts.forEach(p => { s[p.key] = p.def; }); return s; }
   function readHash() {
     const q = new URLSearchParams(location.hash.slice(1));
-    const v = MODELS[q.get('v')] ? q.get('v') : '1';
+    const v = MODELS[q.get('v')] ? q.get('v') : '2';
     const s = defaults(v);
     MODELS[v].parts.forEach(p => {
       const val = q.get(p.key);
@@ -237,6 +237,11 @@
   });
   $('#cz-reset').addEventListener('click', () => { state = defaults(state.v); syncInputs(); update(); status.textContent = '已恢復原版配色。'; });
   window.addEventListener('hashchange', () => { const s = readHash(); if (s.v !== state.v) { state = s; renderParts(); } else { state = s; syncInputs(); } apply(); showView(); });
+
+  /* 列印時自動展開送印規格 */
+  const spec = $('#cz-print-spec'); let was = false;
+  window.addEventListener('beforeprint', () => { was = spec.open; spec.open = true; });
+  window.addEventListener('afterprint', () => { spec.open = was; });
 
   state = readHash();
   renderParts();

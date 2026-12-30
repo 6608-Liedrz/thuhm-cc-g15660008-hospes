@@ -10,7 +10,7 @@ const easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const pocketEl = q('.vw-model[data-model="pocket"]');
 const part = (el, n) => el.querySelector(`[data-part="${n}"]`);
 const POCKET = {
-  el: pocketEl, name: '三摺口袋酬勞袋', p: 1, tear: 0, hang: 0, cur: 3,
+  el: pocketEl, name: '口布', p: 1, tear: 0, hang: 0, cur: 3,
   apply(p) {
     const p3r = c01(p * 3), fl = c01(p3r / .4), p3 = c01((p3r - .4) / .6), bill = c01(p * 3 - 1), p1 = c01(p * 3 - 2);
     part(pocketEl, 'flap').style.transform = `translateZ(.3mm) rotateX(${180 * fl}deg)`;
@@ -30,7 +30,7 @@ part(pocketEl, 'p1').style.transformOrigin = '120mm 110mm';
 const heartEl = q('.vw-model[data-model="heart"]');
 /* 心形款：和三摺口袋同一種三摺結構，但封面鉸鏈在左（心形跨在封面與背面之間的摺線上）、口袋鉸鏈在右 */
 const HEARTM = {
-  el: heartEl, name: '心形酬勞袋', p: 1, tear: 0, cut2: 0, hang: 0, cur: 3,
+  el: heartEl, name: '心形', p: 1, tear: 0, cut2: 0, hang: 0, cur: 3,
   apply(p) {
     const p3r = c01(p * 3), fl = c01(p3r / .4), p3 = c01((p3r - .4) / .6), bill = c01(p * 3 - 1), p1 = c01(p * 3 - 2);
     part(heartEl, 'flap').style.transform = `translateZ(.3mm) rotateX(${180 * fl}deg)`;
@@ -110,33 +110,41 @@ const HC = (() => {
 })();
 const MODELS = { pocket: POCKET, heart: HEARTM };
 
-/* ---------- 尺寸標示（尺寸開關）：攤平後疊一層尺寸線，單位 mm ---------- */
-function dimLayer(el, box, hs, vs, note) {
-  const [x0, y0, w, h] = box, NS = 'http://www.w3.org/2000/svg';
-  const g = [];
-  const line = (a, b, c, d) => g.push(`<path d="M${a},${b} L${c},${d}"/>`);
-  hs.forEach(([a, b, y, label]) => { line(a, y, b, y); line(a, y - 2, a, y + 2); line(b, y - 2, b, y + 2); g.push(`<text x="${(a + b) / 2}" y="${y - 2.2}">${label}</text>`); });
-  vs.forEach(([a, b, x, label]) => { line(x, a, x, b); line(x - 2, a, x + 2, a); line(x - 2, b, x + 2, b); g.push(`<text x="${x + 2.6}" y="${(a + b) / 2}" transform="rotate(90 ${x + 2.6} ${(a + b) / 2})">${label}</text>`); });
-  g.push(`<text class="note" x="${x0 + w / 2}" y="${y0 + h - 4}">${note}</text>`);
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('class', 'vw-dims'); svg.setAttribute('viewBox', box.join(' ')); svg.setAttribute('aria-hidden', 'true');
-  Object.assign(svg.style, { left: x0 + 'mm', top: y0 + 'mm', width: w + 'mm', height: h + 'mm' });
-  svg.innerHTML = g.join('');
-  el.appendChild(svg);
+/* ---------- 尺寸標示：在模型上放看不見的定位點，再把線和字畫在螢幕座標，
+   字永遠是正的、不會跟著 3D 變糊 ---------- */
+const DIMS = {
+  pocket: { x: [-118, 0, 120, 238], total: '攤平寬 356', w: ['118', '120', '118'] },
+  heart: { x: [-120, 0, 120, 240], total: '攤平寬 360', w: ['120', '120', '120'] }
+};
+Object.entries(DIMS).forEach(([k, d]) => {
+  const el = MODELS[k].el, mk = (x, y) => { const i = document.createElement('i'); i.className = 'vw-mk'; i.style.left = x + 'mm'; i.style.top = y + 'mm'; el.appendChild(i); return i; };
+  d.top = d.x.map(x => mk(x, 0)); d.side = [0, 220, 234].map(y => mk(d.x[3], y));
+});
+const dimSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+dimSvg.setAttribute('class', 'vw-dims'); dimSvg.setAttribute('aria-hidden', 'true'); stage.appendChild(dimSvg);
+function drawDims() {
+  const show = dimsOn && M.p < .02; dimSvg.style.display = show ? '' : 'none'; if (!show) return;
+  const d = DIMS[M === POCKET ? 'pocket' : 'heart'], r0 = stage.getBoundingClientRect(), small = stage.clientWidth < 620;
+  const at = i => { const r = i.getBoundingClientRect(); return [r.left - r0.left, r.top - r0.top]; };
+  const top = d.top.map(at), side = d.side.map(at), mid = [(top[0][0] + top[3][0]) / 2, (side[0][1] + side[1][1]) / 2];
+  let h = '';
+  const rule = (a, b, off, label, below) => {
+    let nx = b[1] - a[1], ny = a[0] - b[0]; const L = Math.hypot(nx, ny) || 1; nx /= L; ny /= L;
+    const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if ((m[0] - mid[0]) * nx + (m[1] - mid[1]) * ny < 0) { nx = -nx; ny = -ny; }
+    const p = [a[0] + nx * off, a[1] + ny * off], q = [b[0] + nx * off, b[1] + ny * off], t = 5;
+    h += `<path d="M${p}L${q}M${p[0] - nx * t},${p[1] - ny * t}L${p[0] + nx * t},${p[1] + ny * t}M${q[0] - nx * t},${q[1] - ny * t}L${q[0] + nx * t},${q[1] + ny * t}"/>`;
+    const c = [(p[0] + q[0]) / 2 + nx * 6, (p[1] + q[1]) / 2 + ny * 6], vert = Math.abs(nx) > Math.abs(ny), rows = label.split('|');
+    rows.forEach((s, i) => { h += vert ? `<text x="${c[0]}" y="${c[1] + 5 + (i - (rows.length - 1) / 2) * 18}" text-anchor="${nx > 0 ? 'start' : 'end'}">${s}</text>` : `<text x="${c[0]}" y="${c[1] + (ny > 0 ? 14 : 0)}" text-anchor="middle">${s}</text>`; });
+  };
+  d.w.forEach((w, i) => rule(top[i], top[i + 1], 12, w));
+  rule(top[0], top[3], 40, d.total + ' mm');
+  rule(side[0], side[1], 12, '220'); rule(side[0], side[2], small ? 44 : 52, small ? '234' : '234|含黏貼片');
+  dimSvg.innerHTML = h;
 }
-dimLayer(pocketEl, [-140, -32, 410, 292],
-  [[-118, 238, -18, '攤平寬 356 mm'], [-118, 0, -7, '118'], [0, 120, -7, '120'], [120, 238, -7, '118']],
-  [[0, 220, 247, '220'], [0, 234, 257, '含黏貼片 234']],
-  '闔起 120 × 220 mm｜攤平 356 × 234 mm｜四周出血 3 mm');
-dimLayer(heartEl, [-140, -32, 410, 292],
-  [[-120, 240, -18, '攤平寬 360 mm'], [-120, 0, -7, '120'], [0, 120, -7, '120'], [120, 240, -7, '120']],
-  [[0, 220, 247, '220'], [0, 234, 257, '含黏貼片 234']],
-  '闔起 120 × 220 mm｜攤平 360 × 234 mm｜四周出血 3 mm');
 let dimsOn = false;
-const DIM_PAD = { x0: -26, x1: 30, y0: -42, y1: 22 };
-const extOf = p => { const e = M.extent(p); return dimsOn ? { x0: e.x0 + DIM_PAD.x0, x1: e.x1 + DIM_PAD.x1, y0: e.y0 + DIM_PAD.y0, y1: e.y1 + DIM_PAD.y1 } : e; };
-function setDims(on) { dimsOn = on; Object.values(MODELS).forEach(m => m.el.classList.toggle('show-dims', on && m === M)); const b = q('#vw-dims'); if (b) b.setAttribute('aria-pressed', on); extT = extOf(M.p); kick(); }
-let M = POCKET;
+const extOf = p => M.extent(p);
+function setDims(on) { dimsOn = on; const n = q('#vw-dimnote'); n.hidden = !on; n.textContent = M === POCKET ? '闔起 120 × 220 mm，攤平 356 × 234 mm，四周出血 3 mm' : '闔起 120 × 220 mm，攤平 360 × 234 mm，四周出血 3 mm'; const b = q('#vw-dims'); if (b) b.setAttribute('aria-pressed', on); extT = extOf(M.p); kick(); }
+let M = HEARTM;
 
 /* ---------- camera state: current (C) eases toward target (T) ---------- */
 const HOME = { yaw: -22, pitch: 8, roll: 0, zoom: 1, px: 0, py: 0 };
@@ -148,15 +156,18 @@ let spinning = false, inertia = null, fold = null, playing = false, raf = 0, las
 const wrapTo = (cur, target) => cur + ((((target - cur) % 360) + 540) % 360 - 180);
 function fitScale() {
   const W = stage.clientWidth, H = stage.clientHeight, w = (ext.x1 - ext.x0) * MMPX, h = (ext.y1 - ext.y0) * MMPX;
+  if (dimsOn) return Math.min((W - (W < 620 ? 128 : 220)) / w, (H - 190) / h);
   return Math.min(W * .9 / w, H * .88 / h);
 }
 function draw() {
   const s = fitScale() * C.zoom, cx = (ext.x0 + ext.x1) / 2, cy = (ext.y0 + ext.y1) / 2;
-  cam.style.transform = `translate(${C.px}px,${C.py}px) scale(${s}) rotateZ(${C.roll}deg) rotateX(${C.pitch}deg) rotateY(${C.yaw}deg) translate(${-cx}mm,${-cy}mm)`;
+  const ox = dimsOn ? (stage.clientWidth < 620 ? -34 : -40) : 0;
+  cam.style.transform = `translate(${C.px + ox}px,${C.py}px) scale(${s}) rotateZ(${C.roll}deg) rotateX(${C.pitch}deg) rotateY(${C.yaw}deg) translate(${-cx}mm,${-cy}mm)`;
   const z = Math.round(C.zoom * 100) + '%', zv = q('#vw-zoomval');
   if (zv.textContent !== z) zv.textContent = z;
   const zoomed = T.zoom > 1.05; if (zoomed !== draw.zoomed) { draw.zoomed = zoomed; stage.classList.toggle('is-zoomed', zoomed); }
   if (CUT.on) CUT.place(s, cx, cy);
+  drawDims();
 }
 function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } }
 function loop(now) {
@@ -455,6 +466,9 @@ stage.addEventListener('keydown', e => {
   b.addEventListener('click', () => document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen());
   document.addEventListener('fullscreenchange', () => { const on = document.fullscreenElement === root; b.setAttribute('aria-pressed', on); b.lastChild.textContent = on ? '離開全螢幕' : '全螢幕'; kick(); });
 }
+/* 模型圖片：快捲到這裡、或按了相關按鈕才載入 */
+const load = () => root.querySelectorAll('img[data-src]').forEach(i => { i.src = i.dataset.src; i.removeAttribute('data-src'); });
+{ const o = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { load(); o.disconnect(); } }, { rootMargin: '1200px 0px' }); o.observe(stage); }
 new ResizeObserver(kick).observe(stage);
 addEventListener('resize', () => { moveInd(); kick(); });
 reduce.addEventListener?.('change', kick);

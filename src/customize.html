@@ -35,8 +35,8 @@
     <fieldset class="cz-step">
       <legend><span class="cz-n">1</span>選款式</legend>
       <div class="cz-models">
-        <label><input type="radio" name="v" value="1" checked><span><b>版本一・三摺口袋</b><small>可以換外層、明細卡、底紋</small></span></label>
-        <label><input type="radio" name="v" value="2"><span><b>版本二・心形</b><small>三摺口袋結構；可以換底色、織紋色</small></span></label>
+                <label><input type="radio" name="v" value="2" checked><span><b>心形</b><small>可以換底色、織紋色</small></span></label>
+                <label><input type="radio" name="v" value="1"><span><b>口布</b><small>可以換外層、明細卡、底紋</small></span></label>
       </div>
     </fieldset>
 
@@ -66,8 +66,8 @@
 </div>
 
 <section class="cz-spec" id="cz-spec" aria-labelledby="h-spec"><div class="wrap">
-  <h2 id="h-spec"><span class="cz-n">4</span>送印規格</h2>
-  <p class="lead">給系辦交給印刷廠的資料：尺寸、出血、加工，以及套上目前配色的展開刀模圖。</p>
+  <h2 id="h-spec">給印刷廠的送印規格</h2>
+  <details class="more" id="cz-print-spec"><summary>展開尺寸、加工、印刷色與刀模圖</summary>
   <div class="cz-spec-grid">
     <dl class="specs cz-spec-list" data-for="1">
       <dt>款式</dt><dd>三摺口袋酬勞袋：一張紙、三頁、雙面印刷</dd>
@@ -112,6 +112,7 @@
     {{PART:custom-print-v2.svg}}
     <figcaption>上：A 面（外側）。下：B 面（內側），是 A 面左右翻過來看。紅色點線是心形剪裁線（印刷線，非壓模）。圖面縮小，尺寸以標註為準（mm）。</figcaption>
   </figure>
+</details>
 </div></section>
 
 </main>
