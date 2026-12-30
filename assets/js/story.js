@@ -1,6 +1,7 @@
-/* 首頁故事版：細側欄標出目前章節、手機進度線、hospes 主客互換 */
+/* 本頁目錄標出目前章節、窄螢幕選單與進度線、hospes 主客互換 */
 (() => {
-  const links = [...document.querySelectorAll('.rail a')];
+  const links = [...document.querySelectorAll('.rail a')], fab = document.querySelector('.toc-fab');
+  const fabLinks = fab ? [...fab.querySelectorAll('a')] : [];
   const rail = document.querySelector('.rail');
   const chapters = links.map(a => document.querySelector(a.getAttribute('href')));
   const tone = el => el.classList.contains('ch-night') ? 'on-night' : el.classList.contains('ch-yellow') ? 'on-yellow'
@@ -8,7 +9,7 @@
   let current = -1;
   const setCurrent = i => {
     if (i === current) return; current = i;
-    links.forEach((a, j) => { a.setAttribute('aria-current', i === j ? 'true' : 'false'); a.parentElement.classList.toggle('is-past', j < i); });
+    [links, fabLinks].forEach(g => g.forEach((a, j) => i === j ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
     rail.className = 'rail ' + tone(chapters[i]);
   };
   const bar = document.querySelector('.progress span');
@@ -23,6 +24,13 @@
   };
   addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(onScroll); }, { passive: true });
   addEventListener('resize', onScroll); onScroll();
+
+  /* 窄螢幕的「本頁目錄」：選好、按 Esc 或點旁邊就收起來 */
+  if (fab) {
+    fab.addEventListener('click', e => { if (e.target.closest('a')) fab.open = false; });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && fab.open) { fab.open = false; fab.querySelector('summary').focus(); } });
+    addEventListener('pointerdown', e => { if (fab.open && !fab.contains(e.target)) fab.open = false; });
+  }
 
   /* 主人＝客人：兩個詞交換位置，同一個字的兩個意思 */
   const swap = document.querySelector('.swap');

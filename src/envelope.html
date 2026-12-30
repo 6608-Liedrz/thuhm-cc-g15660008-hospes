@@ -6,18 +6,7 @@
 {{PART:custom-v2-art.svg}}
 {{PART:heart3-defs.svg}}
 {{NAV:envelope}}
-<nav class="rail" aria-label="本頁章節">
-  <ol>
-    <li><a href="#top"><i></i><em>酬勞袋</em><span>首</span></a></li>
-    <li><a href="#series"><i></i><em>3D 模型</em><span>轉</span></a></li>
-    <li><a href="#why"><i></i><em>為什麼要改</em><span>因</span></a></li>
-    <li><a href="#v1"><i></i><em>版本一・三摺口袋</em><span>摺</span></a></li>
-    <li><a href="#v2"><i></i><em>版本二・心形</em><span>心</span></a></li>
-    <li><a href="#flow"><i></i><em>從印刷廠到貴賓</em><span>遞</span></a></li>
-    <li><a href="#numbers"><i></i><em>尺寸與成本</em><span>數</span></a></li>
-  </ol>
-</nav>
-<div class="progress" aria-hidden="true"><span></span></div>
+{{RAIL:top=總覽;series=3D 模型;why=為什麼要改;v1=三摺口袋;v2=心形;flow=使用流程;numbers=尺寸與成本}}
 <main id="main">
 
 <section class="page-head" id="top" aria-labelledby="pt"><div class="wrap grid">
@@ -30,7 +19,6 @@
       <dt>版本二</dt><dd><a href="#v2">心形酬勞袋</a>：同樣是三摺口袋，剪下心變卡片、本體變衣櫃吊牌</dd>
       <dt>闔起尺寸</dt><dd class="num-tab">兩款都是 120 × 220 mm，千元鈔直放不對摺</dd>
     </dl>
-    <nav class="jump" aria-label="本頁內容"><a href="#series">3D 模型</a><a href="#why">為什麼要改</a><a href="#v1">版本一・三摺口袋</a><a href="#v2">版本二・心形</a><a href="#flow">從印刷廠到貴賓</a><a href="#numbers">尺寸與成本</a></nav>
   </div>
   <figure style="margin:0"><div class="stage"><div class="shot" id="cover">{{ENV_THUMB}}</div></div><figcaption>版本一闔起來的正面：系名、系徽與三道斜帶。</figcaption></figure>
 </div></section>
@@ -45,7 +33,7 @@
     <span class="vw-ind" aria-hidden="true"></span>
   </div>
   <div class="vw-stage" id="vw-stage" tabindex="0" role="application" aria-roledescription="3D 產品檢視" aria-label="3D 產品檢視。方向鍵旋轉，Q、E 順逆時針轉，加減號縮放，0 重設，空白鍵自動旋轉。">
-    <div class="vw-scene"><div class="vw-cam" id="vw-cam">
+    <div class="vw-scene" aria-hidden="true"><div class="vw-cam" id="vw-cam">
       <div class="vw-model" data-model="pocket">
 {{PART:envelope-viewer.html}}
       </div>
@@ -125,14 +113,14 @@
 </div></section>
 
 <section id="fold" aria-labelledby="title"><div id="pin">
-  <header><h2 id="title">一張紙，三頁</h2><p id="cap" aria-live="polite"></p></header>
+  <header><h2 id="title">一張紙，三頁</h2><p id="cap" aria-live="polite"></p><a class="fold-skip" href="#bill">跳過摺疊示範</a></header>
   <div id="stage" role="img" aria-label="酬勞袋摺疊示意：口袋摺入、放入鈔票、蓋上封面"><div id="world">
 {{PART:envelope-fold.html}}
   </div></div>
   <div id="dots" role="group" aria-label="摺疊步驟"></div>
 </div></section>
 
-<section class="band" aria-labelledby="h-bill"><div class="wrap split even">
+<section class="band" id="bill" aria-labelledby="h-bill"><div class="wrap split even">
   <div>
     <h2 id="h-bill">千元鈔放進去，就看不到</h2>
     <p>鈔票高 160 mm。口袋口最低處仍比鈔票頂端高 8 mm，左右怎麼移動都不會露出。</p>
@@ -210,6 +198,7 @@
   </div>
 </div></section>
 
+{{NEXT:envelope}}
 </main>
 {{FOOT}}
 <script src="assets/js/envelope.js"></script>

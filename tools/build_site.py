@@ -6,6 +6,8 @@
 模板語法：
     {{HEAD:頁面標題|頁面說明}}  共用 <head>
     {{NAV:index|envelope|toothbrush|sachet|privacy}}  導覽列（標出目前頁面）
+    {{RAIL:錨點=名稱;…}}  本頁目錄（寬螢幕側欄＋窄螢幕選單）
+    {{NEXT:envelope}}  產品頁最後的「看其他產品」
     {{FOOT}}  頁尾
     {{PART:檔名}}  直接插入 src/partials/ 裡的檔案
     {{ENV_THUMB}}  酬勞袋封面縮圖（從摺疊模型的 1 號面擷取）
@@ -17,9 +19,11 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC, PARTS = ROOT / 'src', ROOT / 'src' / 'partials'
 REPO = 'https://github.com/6608-Liedrz/thuhm-cc-g15660008-hospes'
 
-NAV_ITEMS = [('index', 'index.html', '概覽'), ('products', 'products.html', '產品'), ('customize', 'customize.html', '訂製')]
-NAV_PARENT = {'envelope': 'products', 'toothbrush': 'products', 'sachet': 'products'}   # 產品頁在導覽列標成「產品」
-PAGES = [('index', 'index.html', '概覽'), ('products', 'products.html', '產品'), ('envelope', 'envelope.html', '酬勞袋'),
+# 導覽列直接列出每件產品，不必先點「產品」才知道有什麼
+NAV_ITEMS = [('index', 'index.html', '首頁'), ('envelope', 'envelope.html', '酬勞袋'), ('toothbrush', 'toothbrush.html', '牙刷盒'),
+             ('sachet', 'sachet.html', '系的味道'), ('customize', 'customize.html', '訂製配色')]
+NAV_PARENT = {}
+PAGES = [('index', 'index.html', '首頁'), ('products', 'products.html', '產品'), ('envelope', 'envelope.html', '酬勞袋'),
          ('toothbrush', 'toothbrush.html', '旅行牙刷盒'), ('sachet', 'sachet.html', '系的味道'),
          ('customize', 'customize.html', '訂製'), ('privacy', 'privacy.html', '隱私與 Cookie')]
 EXTRA = []
@@ -58,6 +62,26 @@ def nav(key):
 </div></header>'''
 
 
+def rail(spec):
+    """章節目錄：寬螢幕固定在左側、直接寫出章節名稱；窄螢幕收成右下角「本頁目錄」。
+    用法：{{RAIL:錨點=名稱;錨點=名稱}}"""
+    pairs = [p.split('=') for p in spec.split(';')]
+    li = ''.join(f'<li><a href="#{i}">{n}</a></li>' for i, n in pairs)
+    return f'''<nav class="rail" aria-label="本頁目錄"><ol>{li}</ol></nav>
+<details class="toc-fab"><summary>本頁目錄</summary><nav aria-label="本頁目錄（展開選單）"><ol>{li}</ol></nav></details>
+<div class="progress" aria-hidden="true"><span></span></div>'''
+
+
+NEXT = [('envelope', 'envelope.html', '酬勞袋', '給來訪的貴賓'), ('toothbrush', 'toothbrush.html', '旅行牙刷盒', '給出門住宿的高中生'),
+        ('sachet', 'sachet.html', '系的味道', '給系上自己')]
+
+
+def next_products(key):
+    """產品頁最後列出另外兩件，看完不必回到頂端"""
+    li = ''.join(f'<li><a href="{h}"><b>{n}</b><small>{w}</small></a></li>' for k, h, n, w in NEXT if k != key)
+    return f'<nav class="others" aria-labelledby="oth"><div class="wrap"><h2 id="oth">看其他產品</h2><ul>{li}<li><a href="index.html"><b>回到首頁</b><small>一次看完所有產品</small></a></li></ul></div></nav>'
+
+
 def foot():
     return f'''<footer class="site-foot"><div class="wrap">
 <div>
@@ -65,7 +89,7 @@ def foot():
 <p>指導老師：朱惠玲老師　設計與報告：立言</p>
 <p>本網站為課程設計提案，圖面皆為模擬示意，實際成品以打樣為準。</p>
 </div>
-<nav aria-label="頁尾連結"><a href="index.html">概覽</a><a href="envelope.html">酬勞袋</a><a href="toothbrush.html">旅行牙刷盒</a><a href="sachet.html">系的味道</a><a href="customize.html">配色訂製</a><a href="privacy.html">隱私與 Cookie</a><a href="{REPO}">GitHub</a></nav>
+<nav aria-label="頁尾連結"><a href="index.html">首頁</a><a href="products.html">產品總覽</a><a href="envelope.html">酬勞袋</a><a href="toothbrush.html">旅行牙刷盒</a><a href="sachet.html">系的味道</a><a href="customize.html">配色訂製</a><a href="privacy.html">隱私與 Cookie</a><a href="{REPO}">GitHub</a></nav>
 </div></footer>'''
 
 
@@ -80,6 +104,8 @@ def build():
         t = (SRC / href).read_text()
         t = re.sub(r'\{\{HEAD:(.*?)\|(.*?)\}\}', lambda m: head(m.group(1), m.group(2)), t)
         t = re.sub(r'\{\{NAV:(\w+)\}\}', lambda m: nav(m.group(1)), t)
+        t = re.sub(r'\{\{RAIL:(.*?)\}\}', lambda m: rail(m.group(1)), t)
+        t = re.sub(r'\{\{NEXT:(\w+)\}\}', lambda m: next_products(m.group(1)), t)
         t = t.replace('{{FOOT}}', foot())
         seen = {}
 
