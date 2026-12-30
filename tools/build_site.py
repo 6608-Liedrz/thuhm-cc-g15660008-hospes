@@ -97,7 +97,8 @@ def next_products(key):
             f'<span class="btn">{go}</span></div><div class="ng-pic" aria-hidden="true">{pic}</div></a></section>')
 
 
-SIZE = {'heart-front': (1180, 2163, 520), 'pocket-front': (1180, 2163, 520), 'pocket-p3-front': (1160, 2163, 520), 'heart-open': (2360, 2163, 900)}
+SIZE = {'old-front': (912, 1673, 520), 'old-open': (1842, 1673, 900), 'pocket-open': (1848, 1704, 900),
+        'heart-front': (1180, 2163, 520), 'pocket-front': (1180, 2163, 520), 'pocket-p3-front': (1160, 2163, 520), 'heart-open': (2360, 2163, 900)}
 
 
 def pic(name, alt, sizes, eager=False):
