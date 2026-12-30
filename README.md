@@ -40,7 +40,9 @@ assets/
   js/story.js            全站：本頁目錄、新舊信封比較
   js/viewer.js            3D 產品檢視器（旋轉、縮放、摺疊步驟、配色切換）
   img/env/                酬勞袋每一面的圖片（由 tools/render_faces.py 產生）
-  img/evo/                設計演變與織紋選擇
+  img/evo/                設計演變與織紋選擇（`-t.webp` 是訂製頁縮圖）
+  img/story/              使用方式的分鏡（由 tools/render_story.py 產生）
+  art/                    心形的圖案與布紋零件，訂製頁選到才下載
 docs/
   PRODUCT.md              產品與受眾
   DESIGN.md               視覺系統（色彩、字體、元件）
@@ -58,7 +60,7 @@ tools/
 2. 執行 `python3 tools/build_site.py`，重新產生根目錄的 HTML 檔（`products.html` 只負責轉到首頁）。
 3. 啟動伺服器檢查後再提交。
 
-模板標記：`{{HEAD:標題|說明}}`、`{{NAV:頁面}}`、`{{FOOT}}`、`{{PART:檔名}}`、`{{PIC:圖名|替代文字|sizes}}`（自動附上小尺寸圖 `-s.webp`）、`{{RAIL:id=名稱;…}}`、`{{NEXT:產品}}`。
+模板標記：`{{HEAD:標題|說明}}`、`{{NAV:頁面}}`、`{{FOOT}}`、`{{PART:檔名}}`、`{{PIC:圖名|替代文字|sizes}}`（自動附上小尺寸圖 `-s.webp`）、`{{RAIL:id=名稱;…}}`、`{{NEXT:產品}}`、`{{SIDES:客人得到|主人得到}}`。
 
 ## 資料來源
 

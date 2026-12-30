@@ -6,7 +6,8 @@
 模板語法：
     {{HEAD:頁面標題|頁面說明}}  共用 <head>
     {{NAV:index|envelope|toothbrush|sachet|privacy}}  導覽列（標出目前頁面）
-    {{RAIL:錨點=名稱;…}}  本頁目錄（寬螢幕側欄＋窄螢幕選單）
+    {{RAIL:錨點=名稱;…}}  章節列（頁首下方的橫列）
+    {{SIDES:客人得到|主人得到}}  一顆心、兩半
     {{NEXT:envelope}}  產品頁最後的「下一位客人」
     {{FOOT}}  頁尾
     {{PART:檔名}}  直接插入 src/partials/ 裡的檔案
@@ -21,7 +22,7 @@ REPO = 'https://github.com/6608-Liedrz/thuhm-cc-g15660008-hospes'
 
 # 導覽列直接列出每件產品，不必先點「產品」才知道有什麼
 NAV_ITEMS = [('index', 'index.html', '首頁'), ('envelope', 'envelope.html', '酬勞袋'), ('toothbrush', 'toothbrush.html', '牙刷盒'),
-             ('sachet', 'sachet.html', '系的味道'), ('customize', 'customize.html', '訂製配色')]
+             ('sachet', 'sachet.html', '系的味道'), ('customize', 'customize.html', '訂製')]
 NAV_PARENT = {}
 PAGES = [('index', 'index.html', '首頁'), ('products', 'products.html', '轉址'), ('envelope', 'envelope.html', '酬勞袋'),
          ('toothbrush', 'toothbrush.html', '旅行牙刷盒'), ('sachet', 'sachet.html', '系的味道'),
@@ -62,14 +63,24 @@ def nav(key):
 </div></header>'''
 
 
-def rail(spec):
-    """章節目錄：寬螢幕固定在左側、直接寫出章節名稱；窄螢幕收成右下角「本頁目錄」。
-    用法：{{RAIL:錨點=名稱;錨點=名稱}}"""
+def rail(spec, key):
+    """章節列：貼在頁首下方的一條橫列，捲動時留在最上面，不佔內文寬度。{{RAIL:錨點=名稱;錨點=名稱}}"""
     pairs = [p.split('=') for p in spec.split(';')]
     li = ''.join(f'<li><a href="#{i}">{n}</a></li>' for i, n in pairs)
-    return f'''<nav class="rail" aria-label="本頁目錄"><ol>{li}</ol></nav>
-<details class="toc-fab"><summary><span class="vh">本頁目錄</span></summary><nav aria-label="本頁目錄（展開選單）"><ol>{li}</ol></nav></details>
-<div class="progress" aria-hidden="true"><span></span></div>'''
+    name = dict((k, n) for k, _, n in NAV_ITEMS)[key]
+    return f'''<nav class="chapters" aria-label="本頁章節"><div class="wrap"><a class="ch-home" href="index.html" aria-label="回首頁"><img src="assets/img/thu-hospitality-logo.svg" alt="" width="20" height="28"></a><b>{name}</b><ol>{li}</ol></div></nav>'''
+
+
+SIDE_N = [0]
+
+
+def sides(guest, host):
+    """兩邊都得到：同一顆心，左半是客人、右半是主人。{{SIDES:客人得到|主人得到}}"""
+    SIDE_N[0] += 1
+    n = SIDE_N[0]
+    d = re.search(r'id="h3-heart" d="([^"]*)"', (PARTS / 'heart3-defs.svg').read_text()).group(1)
+    return f'''<div class="sides"><svg viewBox="-97 20 194 142" aria-hidden="true"><defs><clipPath id="sd-l{n}"><rect x="-97" y="20" width="96" height="142"/></clipPath><clipPath id="sd-r{n}"><rect x="1" y="20" width="96" height="142"/></clipPath></defs><path clip-path="url(#sd-l{n})" fill="#FDDB5D" d="{d}"/><path clip-path="url(#sd-r{n})" fill="#595757" d="{d}"/><text x="-46" y="79" fill="#595757">客人</text><text x="46" y="79" fill="#fff">主人</text></svg>
+<p class="s-guest"><span class="vh">客人得到：</span>{guest}</p><p class="s-host"><span class="vh">主人得到：</span>{host}</p></div>'''
 
 
 NEXT = {
@@ -120,19 +131,23 @@ def foot():
 <p>指導老師：朱惠玲老師　設計與報告：立言</p>
 <p>本網站為課程設計提案，圖面皆為模擬示意，實際成品以打樣為準。</p>
 </div>
-<nav aria-label="頁尾連結"><a href="index.html">首頁</a><a href="envelope.html">酬勞袋</a><a href="toothbrush.html">牙刷盒</a><a href="sachet.html">系的味道</a><a href="customize.html">訂製配色</a><a href="privacy.html">隱私與 Cookie</a><a href="{REPO}">GitHub</a></nav>
+<nav aria-label="頁尾連結"><a href="index.html">首頁</a><a href="envelope.html">酬勞袋</a><a href="toothbrush.html">牙刷盒</a><a href="sachet.html">系的味道</a><a href="customize.html">訂製</a><a href="privacy.html">隱私與 Cookie</a><a href="{REPO}">GitHub</a></nav>
 </div></footer>'''
 
 
 def build():
-    cache = {}
+    SIDE_N[0] = 0
     for key, href, _ in PAGES + EXTRA:
         t = (SRC / href).read_text()
         t = re.sub(r'\{\{HEAD:(.*?)\|(.*?)\}\}', lambda m: head(m.group(1), m.group(2)), t)
         t = re.sub(r'\{\{NAV:(\w+)\}\}', lambda m: nav(m.group(1)), t)
         if '{{HEARTPATH}}' in t:   # 3D「剪下心形」用的外形
             t = t.replace('{{HEARTPATH}}', re.search(r'<path id="h3-heart"[^>]*/>', (PARTS / 'heart3-defs.svg').read_text()).group(0))
-        t = re.sub(r'\{\{RAIL:(.*?)\}\}', lambda m: rail(m.group(1)), t)
+        if '{{HALVES}}' in t:   # 一顆心的兩半，給三個原則的圖用
+            h = re.search(r'id="h3-heart" d="([^"]*)"', (PARTS / 'heart3-defs.svg').read_text()).group(1)
+            t = t.replace('{{HALVES}}', ''.join(f'<clipPath id="rc-{k}"><rect x="{x}" y="0" width="100" height="170"/></clipPath><g id="ru-{k}"><path clip-path="url(#rc-{k})" d="{h}"/></g>' for k, x in (('l', -100), ('r', 0))))
+        t = re.sub(r'\{\{RAIL:(.*?)\}\}', lambda m: rail(m.group(1), key), t)
+        t = re.sub(r'\{\{SIDES:(.*?)\|(.*?)\}\}', lambda m: sides(m.group(1), m.group(2)), t)
         t = re.sub(r'\{\{NEXT:(\w+)\}\}', lambda m: next_products(m.group(1)), t)
         t = t.replace('{{FOOT}}', foot())
         seen = {}

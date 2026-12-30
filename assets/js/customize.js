@@ -18,9 +18,13 @@
       name: '心形',
       views: [['a', '正面'], ['b', '背面'], ['c', '打開']],
       parts: [
-        { key: 'ground', name: '底色', hint: '信封的滿版顏色，杯中的四層會跟著變', custom: true, def: '0066A1',
+        { key: 'motif', name: '心裡的圖案', hint: '闔上時會看到右半邊', def: 'swirl', kind: 'pic',
+          options: [['搖杯', 'swirl'], ['最早的山', 'mountain-first'], ['大肚山', 'mountain'], ['山與海', 'mountain-sea'], ['斟茶', 'tea']] },
+        { key: 'weave', name: '外面的布紋', hint: '往下會慢慢淡掉', def: 'hm', kind: 'pic',
+          options: [['H、M 交錯', 'hm'], ['最初的織布紋', 'b'], ['H、M 共用直柱', 'shared'], ['藏一句話', 'words']] },
+        { key: 'ground', name: '底色', hint: '信封的滿版顏色，心裡的圖案會跟著變', custom: true, def: '0066A1',
           options: [['東海藍', '0066A1'], ['款待酒紅', '7C2032'], ['墨炭灰', '444343'], ['相思墨綠', '345E3F'], ['夜幕藍', '1D2B4A']] },
-        { key: 'line', name: '織紋色', hint: 'H、M 織紋與系名', def: 'FDDB5D',
+        { key: 'line', name: '織紋色', hint: '布紋、系名與背面英文', def: 'FDDB5D',
           options: [['系徽黃', 'FDDB5D'], ['奶油', 'F5F1E8'], ['系徽深灰', '595757'], ['純白', 'FFFFFF']] },
       ],
     },
@@ -61,6 +65,7 @@
   const $ = s => document.querySelector(s);
   const form = $('#cz-form'), partsBox = $('#cz-parts'), page = document.body;
   let state = { v: '2' }, view = 'a';
+  const status = $('#cz-status');
 
   function defaults(v) { const s = { v }; MODELS[v].parts.forEach(p => { s[p.key] = p.def; }); return s; }
   function readHash() {
@@ -69,7 +74,7 @@
     const s = defaults(v);
     MODELS[v].parts.forEach(p => {
       const val = q.get(p.key);
-      if (p.kind === 'text' ? p.options.some(o => o[1] === val) : isHex(val)) s[p.key] = val.toUpperCase();
+      if (p.kind ? p.options.some(o => o[1] === val) : isHex(val)) s[p.key] = p.kind ? val : val.toUpperCase();
     });
     return s;
   }
@@ -86,12 +91,14 @@
     partsBox.innerHTML = '';
     m.parts.forEach(p => {
       const fs = document.createElement('fieldset');
-      fs.className = 'cz-part' + (p.kind === 'text' ? ' is-text' : '');
+      fs.className = 'cz-part' + (p.kind ? ` is-${p.kind}` : '');
       fs.innerHTML = `<legend>${p.name}<small>${p.hint}</small><output data-name="${p.key}"></output></legend><div class="cz-swatches"></div>`;
       const box = fs.querySelector('.cz-swatches');
       p.options.forEach(([label, val]) => {
         const id = `o-${p.key}-${val}`;
-        box.insertAdjacentHTML('beforeend', p.kind === 'text'
+        box.insertAdjacentHTML('beforeend', p.kind === 'pic'
+          ? `<label class="cz-pic"><input type="radio" name="${p.key}" value="${val}" id="${id}"><img src="assets/img/evo/${p.key === 'weave' ? 'weave-' : ''}${val}-t.webp" alt="" width="90" height="${p.key === 'weave' ? 90 : 108}"><span>${label}</span></label>`
+          : p.kind
           ? `<label class="cz-pill"><input type="radio" name="${p.key}" value="${val}" id="${id}"><span>${label}</span></label>`
           : `<label class="cz-sw" title="${label}"><input type="radio" name="${p.key}" value="${val}" id="${id}"><span class="dot" style="--c:#${val}"></span><span class="vh">${label}</span></label>`);
       });
@@ -111,9 +118,31 @@
       if (hit) hit.checked = true;
       else form.querySelector(`input[name="${p.key}"][value="custom"]`).checked = true;
       const picker = form.querySelector(`input[type="color"][data-for="${p.key}"]`);
-      if (picker) { picker.value = '#' + (p.kind === 'text' ? '000000' : val).toLowerCase(); picker.closest('.cz-picker').previousElementSibling.querySelector('.dot').style.setProperty('--c', '#' + val); }
+      if (picker) { picker.value = '#' + (p.kind ? '000000' : val).toLowerCase(); picker.closest('.cz-picker').previousElementSibling.querySelector('.dot').style.setProperty('--c', '#' + val); }
       form.querySelector(`output[data-name="${p.key}"]`).textContent = nameOf(p, val);
     });
+  }
+
+  /* ---------- 換圖案與布紋：選到才下載，放進同一份心形圖稿 ---------- */
+  const LAYERS = {
+    swirl: ['杯中四層', '底色的 24%、46%、70%、100%'], 'mountain-first': ['三層山', '底色的 15%、28%、44%'], mountain: ['三層山', '底色的 15%、36%、56%'],
+    'mountain-sea': ['山與海', '底色的 42%、55%、77%、96%；最上一道海面是系徽黃'], tea: ['四層茶色', '系徽黃的淡網，由淺到深'],
+  };
+  const loaded = { motif: 'swirl', weave: 'hm' }, art = {};
+  async function swapArt() {
+    if (state.v !== '2') return;
+    for (const k of ['motif', 'weave']) {
+      const want = state[k];
+      if (loaded[k] === want) continue;
+      const box = document.querySelector(`[data-art="${k}"]`);
+      art[`${k}-${loaded[k]}`] ??= box.innerHTML;
+      loaded[k] = want;
+      try {
+        const id = `${k}-${want}`;
+        art[id] ??= await fetch(`assets/art/${id}.svg`).then(r => { if (!r.ok) throw 0; return r.text(); });
+        if (state[k] === want) box.innerHTML = art[id];
+      } catch { loaded[k] = ''; status.textContent = '圖案沒有下載成功，請再點一次。'; }
+    }
   }
 
   /* ---------- 套用顏色與檢查 ---------- */
@@ -176,7 +205,7 @@
     const rows = [`<tr><th scope="row">款式</th><td colspan="2">${m.name}</td></tr>`];
     m.parts.forEach(p => {
       const val = state[p.key];
-      rows.push(p.kind === 'text'
+      rows.push(p.kind
         ? `<tr><th scope="row">${p.name}</th><td colspan="2">${nameOf(p, val)}</td></tr>`
         : `<tr><th scope="row">${p.name}</th><td><span class="chip" style="--c:#${val}"></span>${nameOf(p, val)}</td><td class="num-tab">#${val}<br><small>${fmtK(cmyk(val)[0])}</small></td></tr>`);
     });
@@ -188,9 +217,9 @@
     const list = state.v === '1'
       ? [['外層底色', state.body], ['外層細格紋', state.tex === '0' ? null : v('--cz-grid')], ['明細卡', state.card],
          ['封面與謝詞文字', v('--cz-on-body')], ['明細卡文字', '1D2B4A'], ['實發金額', v('--cz-accent')], ['系徽黃圓、卡片圓點', 'FDDB5D'], ['系徽筆刷', '595757']]
-      : [['底色', state.ground], ['織紋（45% 網）與系名', state.line], ['實發金額', v('--cz-mark')], ['心形、明細卡', 'F5F1E8'],
+      : [['底色', state.ground], ['布紋（45% 網）、系名與背面英文', state.line], ['實發金額', v('--cz-mark')], ['心形、明細卡', 'F5F1E8'],
          ['謝詞文字', v('--cz-on-ground')], ['明細卡文字', '1D2B4A'],
-         ['杯中四層', `${state.ground}`, '底色的 24%、46%、70%、100%'], ['系徽黃圓', 'FDDB5D'], ['系徽筆刷', '595757']];
+         [LAYERS[state.motif][0], state.motif === 'tea' ? 'FDDB5D' : `${state.ground}`, LAYERS[state.motif][1]], ['系徽黃圓', 'FDDB5D'], ['系徽筆刷', '595757']];
     $('#cz-cmyk').innerHTML = list.filter(r => r[1]).map(([name, h, note]) => {
       const [k, src] = cmyk(h);
       return `<tr><th scope="row"><span class="chip" style="--c:#${h}"></span>${name}</th><td class="num-tab">${fmtK(k)}<small>#${h}${note ? '，' + note : ''}</small></td><td>${src}</td></tr>`;
@@ -209,7 +238,7 @@
     document.querySelectorAll('.cz-art-wrap').forEach(w => { w.hidden = w.dataset.for !== state.v + view; });
   }
 
-  function update() { writeHash(); apply(); showView(); }
+  function update() { writeHash(); swapArt(); apply(); showView(); }
 
   /* ---------- 事件 ---------- */
   form.addEventListener('change', e => {
@@ -225,9 +254,8 @@
     if (t.type === 'color') { state[t.dataset.for] = t.value.slice(1).toUpperCase(); syncInputs(); update(); }
   });
   document.querySelectorAll('.cz-views button').forEach(b => b.addEventListener('click', () => { view = b.dataset.view; showView(); }));
-  const status = $('#cz-status');
   $('#cz-copy').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(location.href); status.textContent = '已複製連結。傳給系辦，對方打開就是同一組配色。'; }
+    try { await navigator.clipboard.writeText(location.href); status.textContent = '已複製連結。傳給系辦，對方打開就是同一個樣子。'; }
     catch { status.textContent = '沒辦法自動複製，請直接複製網址列的網址。'; }
   });
   $('#cz-print').addEventListener('click', () => {
@@ -235,8 +263,8 @@
     $('#cz-print-meta').textContent = `${MODELS[state.v].name}　列印日期 ${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}　配色連結 ${location.href}`;
     window.print();
   });
-  $('#cz-reset').addEventListener('click', () => { state = defaults(state.v); syncInputs(); update(); status.textContent = '已恢復原版配色。'; });
-  window.addEventListener('hashchange', () => { const s = readHash(); if (s.v !== state.v) { state = s; renderParts(); } else { state = s; syncInputs(); } apply(); showView(); });
+  $('#cz-reset').addEventListener('click', () => { state = defaults(state.v); syncInputs(); update(); status.textContent = '已恢復原版。'; });
+  window.addEventListener('hashchange', () => { const s = readHash(); if (s.v !== state.v) { state = s; renderParts(); } else { state = s; syncInputs(); } swapArt(); apply(); showView(); });
 
   /* 列印時自動展開送印規格 */
   const spec = $('#cz-print-spec'); let was = false;
