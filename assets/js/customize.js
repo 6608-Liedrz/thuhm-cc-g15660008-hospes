@@ -6,8 +6,8 @@
       name: '版本一・三摺口袋',
       views: [['a', '正面'], ['b', '打開']],
       parts: [
-        { key: 'body', name: '外層', hint: '封面與內頁的滿版底色', custom: true, def: '0066A1',
-          options: [['東海藍', '0066A1'], ['款待酒紅', '7C2032'], ['墨炭灰', '444343'], ['相思墨綠', '345E3F'], ['夜幕藍', '1D2B4A'], ['大地棕', '6B4A33']] },
+        { key: 'body', name: '外層', hint: '封面與內頁的滿版底色', custom: true, def: '7C2032',
+          options: [['款待酒紅', '7C2032'], ['東海藍', '0066A1'], ['墨炭灰', '444343'], ['相思墨綠', '345E3F'], ['夜幕藍', '1D2B4A'], ['大地棕', '6B4A33']] },
         { key: 'card', name: '明細卡', hint: '寫金額的那張卡', def: 'F5F1E8',
           options: [['奶油', 'F5F1E8'], ['純白', 'FFFFFF'], ['米黃', 'EFE4CC'], ['淺灰', 'E9E7E3']] },
         { key: 'tex', name: '底紋', hint: '外層上的細格紋', def: '1', kind: 'text',
@@ -18,9 +18,9 @@
       name: '版本二・心形',
       views: [['a', '正面'], ['b', '背面'], ['c', '打開']],
       parts: [
-        { key: 'ground', name: '底色', hint: '信封的滿版顏色，大肚山會跟著變', custom: true, def: '7C2032',
-          options: [['款待酒紅', '7C2032'], ['墨炭灰', '444343'], ['原版黃', 'FDDB5D'], ['東海藍', '0066A1'], ['相思墨綠', '345E3F'], ['夜幕藍', '1D2B4A']] },
-        { key: 'line', name: '線稿色', hint: '相思手、路思義教堂與直式文字', def: 'FDDB5D',
+        { key: 'ground', name: '底色', hint: '信封的滿版顏色，杯中的四層會跟著變', custom: true, def: '0066A1',
+          options: [['東海藍', '0066A1'], ['款待酒紅', '7C2032'], ['墨炭灰', '444343'], ['相思墨綠', '345E3F'], ['夜幕藍', '1D2B4A']] },
+        { key: 'line', name: '織紋色', hint: 'H、M 織紋與系名', def: 'FDDB5D',
           options: [['系徽黃', 'FDDB5D'], ['奶油', 'F5F1E8'], ['系徽深灰', '595757'], ['純白', 'FFFFFF']] },
       ],
     },
@@ -144,11 +144,11 @@
       if (onG !== CREAM) notes.push(['info', `底色偏淺，謝詞文字自動改成深色（對比 ${fmt(ratio(g, onG))}:1）。`]);
       st.setProperty('--cz-mark', ratio(g, CREAM) >= 3 ? g : (ratio(l, CREAM) >= 3 ? l : '#595757'));
       const r = ratio(g, l);
-      if (r >= 7) notes.push(['ok', `線稿對底色 ${fmt(r)}:1，0.6 mm 的細線也清楚。`]);
-      else if (r >= 4.5) notes.push(['info', `線稿對底色 ${fmt(r)}:1，看得到，但細線建議 7:1 以上。`]);
+      if (r >= 6) notes.push(['ok', `系名與織紋對底色 ${fmt(r)}:1，很清楚。`]);
+      else if (r >= 4) notes.push(['info', `系名對底色 ${fmt(r)}:1，看得清楚；織紋會比較含蓄。`]);
       else {
         const best = MODELS[2].parts[1].options.map(o => [o, ratio(g, '#' + o[1])]).sort((a, b) => b[1] - a[1])[0];
-        notes.push(['warn', `線稿對底色只有 ${fmt(r)}:1，細線會糊掉。`, best[0]]);
+        notes.push(['warn', `系名對底色只有 ${fmt(r)}:1，會看不清楚。`, best[0]]);
       }
       if (near(g, CREAM)) notes.push(['warn', '底色太淺，奶油色的心形會和底色混在一起。']);
     }
@@ -188,9 +188,9 @@
     const list = state.v === '1'
       ? [['外層底色', state.body], ['外層細格紋', state.tex === '0' ? null : v('--cz-grid')], ['明細卡', state.card],
          ['封面與謝詞文字', v('--cz-on-body')], ['明細卡文字', '1D2B4A'], ['實發金額', v('--cz-accent')], ['系徽黃圓、卡片圓點', 'FDDB5D'], ['系徽筆刷', '595757']]
-      : [['底色', state.ground], ['線稿與直式文字', state.line], ['「謹致」、留名線、實發金額', v('--cz-mark')], ['心形、明細卡', 'F5F1E8'],
+      : [['底色', state.ground], ['織紋（45% 網）與系名', state.line], ['實發金額', v('--cz-mark')], ['心形、明細卡', 'F5F1E8'],
          ['謝詞文字', v('--cz-on-ground')], ['明細卡文字', '1D2B4A'],
-         ['大肚山三層', `${state.ground}`, '底色的 15%、28%、44% 網'], ['系徽黃圓', 'FDDB5D'], ['系徽筆刷', '595757']];
+         ['杯中四層', `${state.ground}`, '底色的 24%、46%、70%、100%'], ['系徽黃圓', 'FDDB5D'], ['系徽筆刷', '595757']];
     $('#cz-cmyk').innerHTML = list.filter(r => r[1]).map(([name, h, note]) => {
       const [k, src] = cmyk(h);
       return `<tr><th scope="row"><span class="chip" style="--c:#${h}"></span>${name}</th><td class="num-tab">${fmtK(k)}<small>#${h}${note ? '，' + note : ''}</small></td><td>${src}</td></tr>`;

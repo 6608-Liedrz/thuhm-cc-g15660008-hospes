@@ -10,7 +10,7 @@
     {{NEXT:envelope}}  產品頁最後的「看其他產品」
     {{FOOT}}  頁尾
     {{PART:檔名}}  直接插入 src/partials/ 裡的檔案
-    {{ENV_THUMB}}  酬勞袋封面縮圖（從摺疊模型的 1 號面擷取）
+    {{ENV_THUMB}}  酬勞袋封面縮圖（由 tools/render_faces.py 產生）
 """
 import re
 from pathlib import Path
@@ -94,8 +94,8 @@ def foot():
 
 
 def env_thumb():
-    """三摺口袋闔起來的正面（P2 內頁、P3 口袋、P1 封面三層），viewBox 剛好 120 × 220，和心形 PNG 同比例。"""
-    return (PARTS / 'envelope-closed-front.svg').read_text()
+    """三摺口袋闔起來的正面，和心形封面同尺寸（120 × 220）。"""
+    return '<img class="env-thumb" src="assets/img/env/pocket-front.webp" alt="" width="1180" height="2163">'
 
 
 def build():
@@ -104,6 +104,8 @@ def build():
         t = (SRC / href).read_text()
         t = re.sub(r'\{\{HEAD:(.*?)\|(.*?)\}\}', lambda m: head(m.group(1), m.group(2)), t)
         t = re.sub(r'\{\{NAV:(\w+)\}\}', lambda m: nav(m.group(1)), t)
+        if '{{HEARTPATH}}' in t:   # 3D「剪下心形」用的外形
+            t = t.replace('{{HEARTPATH}}', re.search(r'<path id="h3-heart"[^>]*/>', (PARTS / 'heart3-defs.svg').read_text()).group(0))
         t = re.sub(r'\{\{RAIL:(.*?)\}\}', lambda m: rail(m.group(1)), t)
         t = re.sub(r'\{\{NEXT:(\w+)\}\}', lambda m: next_products(m.group(1)), t)
         t = t.replace('{{FOOT}}', foot())

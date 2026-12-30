@@ -11,18 +11,18 @@
 .vw-tab:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
 .vw-ind{position:absolute;left:0;bottom:-1px;height:2px;width:1px;background:var(--ink);transform-origin:0 0;transition:transform .35s var(--ease-out)}
 
-.vw-stage{position:relative;height:min(64vh,680px);min-height:460px;overflow:hidden;touch-action:none;cursor:grab;outline:none;
+.vw-stage{position:relative;height:min(76svh,780px);min-height:500px;overflow:hidden;touch-action:pan-y;cursor:grab;outline:none;
   background:var(--stage);user-select:none;-webkit-user-select:none}
 .vw-stage:focus-visible{box-shadow:inset 0 0 0 2px var(--ink)}
 .vw-stage.is-drag{cursor:grabbing}.vw-stage.is-pan{cursor:move}
-.vw-scene{position:absolute;inset:0;perspective:2400px;perspective-origin:50% 45%}
-.vw-cam{position:absolute;left:50%;top:46%;width:0;height:0;transform-style:preserve-3d}
-.vw-model{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d;transition:opacity .32s var(--ease-out),filter .32s var(--ease-out)}
-.vw-model[hidden]{display:block!important;opacity:0;filter:blur(6px);pointer-events:none}
+.vw-scene{position:absolute;inset:0;perspective:2400px;perspective-origin:50% 50%}
+.vw-cam{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
+.vw-model{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d;transition:opacity .28s var(--ease-out)}
+.vw-model[hidden]{display:block!important;opacity:0;pointer-events:none}
 .vw-model.is-gone{visibility:hidden}
 .vw-model .piece{position:absolute;transform-style:preserve-3d}
 .vw-model .face{position:absolute;left:0;top:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.vw-model .face svg{display:block}.vw-model .face.back{transform:rotateY(180deg)}
+.vw-model .face svg,.vw-model .face img{display:block;max-width:none}.vw-model .face img{-webkit-user-drag:none;pointer-events:none}.vw-model .face.back{transform:rotateY(180deg)}
 .hz .face{inset:0;width:100%;height:100%;background-size:100% 100%}
 .hz .face.in{transform:rotateY(180deg);background:#f6f4ee}
 .hz .flap .face.in{transform:rotateX(180deg)}
@@ -33,9 +33,9 @@
 /* overlays */
 .vw-now{position:absolute;left:20px;top:18px;font-size:15px;color:var(--ink);background:rgba(255,255,255,.86);padding:7px 12px;border-radius:8px;
   box-shadow:0 0 0 1px var(--line),0 2px 8px rgba(0,0,0,.05);pointer-events:none}
-.vw-hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:15px;color:#3b414b;background:rgba(255,255,255,.9);padding:10px 16px;border-radius:999px;
+.vw-hint{position:absolute;left:50%;bottom:16px;transform:translate(-50%,0);font-size:15px;color:#3b414b;background:rgba(255,255,255,.9);padding:10px 16px;border-radius:999px;
   box-shadow:0 1px 2px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.10);pointer-events:none;white-space:nowrap;transition:opacity .3s var(--ease-out),transform .3s var(--ease-out)}
-.vw-hint.off{opacity:0;transform:translate(-50%,calc(-50% + 6px))}
+.vw-hint.off{opacity:0;transform:translate(-50%,6px)}
 
 /* control dock */
 .vw-dock{position:absolute;left:0;right:0;margin:0 auto;width:max-content;bottom:18px;display:flex;align-items:center;gap:6px;padding:6px;border-radius:14px;
@@ -111,7 +111,7 @@
 .vw-keys kbd{font:500 15px/1 var(--ui);padding:2px 6px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--line);background:#fafafa}
 
 @media (max-width:760px){
-  .vw-stage{height:68vh;min-height:420px}
+  .vw-stage{height:62svh;min-height:400px}
   .vw-dock{bottom:10px;gap:2px;padding:4px;flex-wrap:nowrap;overflow-x:auto;max-width:calc(100% - 16px);margin:0 8px;scrollbar-width:none;justify-content:flex-start}
   .vw-dock::-webkit-scrollbar{display:none}
   .vw-btn::after{display:none}
@@ -168,3 +168,31 @@
 .vw-cutbar button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .vw-stage.is-cut{cursor:default}
 @media (max-width:760px){.vw-cutbar{left:12px;right:12px;top:auto;bottom:76px;justify-content:space-between}}
+
+/* 控制列放在畫面下方，不擋住主體 */
+.vw-stage.is-zoomed{cursor:move;touch-action:none}
+.vw-dock{position:static;width:auto;max-width:none;margin:0;padding:8px 0;justify-content:flex-start;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid var(--line)}
+.vw-dock .vw-btn{width:auto;min-width:44px;padding:0 12px;grid-auto-flow:column;gap:8px;font:500 15px/1 var(--ui);box-shadow:inset 0 0 0 1px var(--line)}
+.vw-dock .vw-btn[hidden]{display:none}
+.vw-dock .vw-btn[aria-pressed="true"]{box-shadow:none}
+.vw-dock .vw-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.vw-dock .vw-end{margin-left:auto}
+.vw:fullscreen{background:#fff;display:flex;flex-direction:column;margin:0;padding:12px 20px;overflow:auto}
+.vw:fullscreen .vw-stage{flex:1;height:auto;min-height:320px}
+.vw:fullscreen .vw-keys{display:none}
+@media (max-width:760px){.vw-dock{flex-wrap:wrap;overflow:visible;gap:6px;margin:0;max-width:none;padding:8px 0}.vw-dock .vw-end{margin-left:0}}
+
+/* 寬螢幕：步驟放在模型右邊，按按鈕時主體不會離開視線 */
+.vw{scroll-margin-top:calc(var(--nav-h) + 6px)}
+@media (min-width:1101px){
+  .vw:not(:fullscreen){display:grid;grid-template-columns:minmax(0,1fr) 212px;column-gap:28px;margin-top:20px}
+  .vw-tabs,.vw-keys{grid-column:1/-1}
+  .vw-stage{grid-column:1;height:min(calc(100svh - var(--nav-h) - 156px),780px)}
+  .vw-dock{grid-column:1}
+  .vw:not(:fullscreen) .vw-foot{grid-column:2;grid-row:2/span 2;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:20px;border-bottom:0;padding:16px 0 0}
+  .vw:not(:fullscreen) .vw-steps{flex-direction:column;align-items:stretch;gap:20px}
+  .vw:not(:fullscreen) .vw-gsep{display:none}
+  .vw:not(:fullscreen) .vw-grow{flex-direction:column;align-items:stretch}
+  .vw:not(:fullscreen) .vw-foot>div:last-child{flex-direction:column;align-items:stretch!important;gap:8px!important}
+  .vw:not(:fullscreen) .vw-play,.vw:not(:fullscreen) .vw-tog{justify-content:center}
+}

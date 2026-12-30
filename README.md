@@ -38,16 +38,16 @@ assets/
   css/site.css            全站視覺系統（系徽黃＋系徽深灰）
   css/viewer.css          3D 產品檢視器
   js/story.js            首頁：章節側欄、進度線、hospes 主客互換
-  js/envelope.js          酬勞袋頁：捲動摺疊、鈔票遮蔽、明細卡近照
   js/viewer.js            3D 產品檢視器（旋轉、縮放、摺疊步驟、配色切換）
-  js/heart-model.js       心形酬勞袋的貼圖清單
-  img/heart/              心形酬勞袋貼圖
+  img/env/                酬勞袋每一面的圖片（由 tools/render_faces.py 產生）
+  img/evo/                設計演變與織紋選擇
 docs/
   PRODUCT.md              產品與受眾
   DESIGN.md               視覺系統（色彩、字體、元件）
   process.md              設計過程與主要決策
 tools/
   build_site.py           組裝網站
+  render_faces.py         把酬勞袋向量稿轉成 3D 與內頁用的圖片（向量稿改過才需要跑）
   shot.py                 開發用截圖（需要 Playwright）
   envelope-model/         酬勞袋 3D 模型的原始生成腳本（存檔）
 ```
