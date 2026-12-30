@@ -482,7 +482,7 @@ input[type=range] { width: 100%; accent-color: var(--ink); min-height: 44px; }
 .cz-dl-fig { margin: clamp(40px, 5vw, 64px) 0 0; background: #fff; padding: clamp(16px, 3vw, 36px); }
 .cz-dl { display: block; width: 100%; height: auto; }
 .cz-dl + .cz-dl { margin-top: 28px; border-top: 1px dashed var(--line); padding-top: 28px; }
-@media (max-width: 960px) { .cz-spec-grid { grid-template-columns: 1fr; } }
+@media (max-width: 960px) { .cz-spec-grid { grid-template-columns: minmax(0, 1fr); } }
 @media print {
   @page { size: A4 landscape; margin: 10mm; }
   .cz-head { display: none; }
