@@ -2,3 +2,8 @@
 __pycache__/
 *.pyc
 .DS_Store
+
+# 內部測試截圖不公開
+before-*.png
+before.json
+after-*.png

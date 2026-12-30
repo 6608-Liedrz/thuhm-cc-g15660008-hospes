@@ -13,12 +13,14 @@
     {{PART:檔名}}  直接插入 src/partials/ 裡的檔案
     {{PIC:heart-front|替代文字|顯示寬度|eager}}  信封圖片，自動配大小兩種尺寸
 """
+import hashlib
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC, PARTS = ROOT / 'src', ROOT / 'src' / 'partials'
 REPO = 'https://github.com/6608-Liedrz/thuhm-cc-g15660008-hospes'
+SITE = 'https://6608-liedrz.github.io/thuhm-cc-g15660008-hospes/'
 
 # 導覽列直接列出每件產品，不必先點「產品」才知道有什麼
 NAV_ITEMS = [('index', 'index.html', '首頁'), ('envelope', 'envelope.html', '酬勞袋'), ('toothbrush', 'toothbrush.html', '牙刷盒'),
@@ -30,7 +32,8 @@ PAGES = [('index', 'index.html', '首頁'), ('products', 'products.html', '轉�
 EXTRA = []
 
 
-def head(title, desc):
+def head(title, desc, href):
+    page = SITE + ('' if href == 'index.html' else href)
     return f'''<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -40,8 +43,18 @@ def head(title, desc):
 <meta name="description" content="{desc}">
 <link rel="icon" href="assets/img/thu-hospitality-logo.svg" type="image/svg+xml">
 <meta name="theme-color" content="#FDDB5D">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
-<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="no-referrer">
+<script src="assets/js/guard.js"></script>
+<link rel="canonical" href="{page}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="東海大學餐旅管理學系・文化創意產業研究">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{desc}">
+<meta property="og:url" content="{page}">
+<meta property="og:image" content="{SITE}assets/img/share.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="assets/fonts/noto-sans-tc.css">
 <link rel="stylesheet" href="assets/css/site.css">'''
 
@@ -64,11 +77,38 @@ def nav(key):
 
 
 def rail(spec, key):
-    """章節列：貼在頁首下方的一條橫列，捲動時留在最上面，不佔內文寬度。{{RAIL:錨點=名稱;錨點=名稱}}"""
+    """章節列：左邊是本頁章節，右邊（主選單原本的位置）是「首頁 › 這一頁」，點這一頁可換到別頁。
+    系徽只出現在頁首一次，這裡不再放。{{RAIL:錨點=名稱;錨點=名稱}}"""
     pairs = [p.split('=') for p in spec.split(';')]
     li = ''.join(f'<li><a href="#{i}">{n}</a></li>' for i, n in pairs)
     name = dict((k, n) for k, _, n in NAV_ITEMS)[key]
-    return f'''<nav class="chapters" aria-label="本頁章節"><div class="wrap"><a class="ch-home" href="index.html" aria-label="回首頁"><img src="assets/img/thu-hospitality-logo.svg" alt="" width="20" height="28"></a><b>{name}</b><ol>{li}</ol></div></nav>'''
+    pages = ''.join(f'<li><a href="{h}"' + (' aria-current="page"' if k == key else '') + f'>{n}</a></li>' for k, h, n in NAV_ITEMS)
+    return f'''<div class="chapters"><div class="wrap"><nav class="toc" aria-label="本頁章節"><ol>{li}</ol></nav>
+<nav class="crumbs" aria-label="所在位置"><ol><li><a href="index.html">首頁</a></li>
+<li class="here"><button type="button" aria-expanded="false" aria-controls="pages"><svg class="i-menu" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="vh">換到別頁，目前在：</span><span class="nm">{name}</span><svg class="i-down" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button><ul id="pages" hidden>{pages}</ul></li></ol></nav></div></div>'''
+
+
+def crumb(spec):
+    """沒有章節列的頁面用的麵包屑。{{CRUMB:酬勞袋=envelope.html;訂製}}"""
+    li = '<li><a href="index.html">首頁</a></li>'
+    for p in spec.split(';'):
+        n, _, h = p.partition('=')
+        li += f'<li><a href="{h}">{n}</a></li>' if h else f'<li aria-current="page">{n}</li>'
+    return f'<nav class="crumbs is-plain" aria-label="所在位置"><ol>{li}</ol></nav>'
+
+
+def ver(path):
+    return hashlib.sha256((ROOT / path).read_bytes()).hexdigest()[:8]
+
+
+def stamp(t):
+    """每個素材的網址帶上內容指紋：檔案一改，網址就變，瀏覽器不會拿舊圖配新頁。
+    外部連結一律不透露來源、不給對方操控原頁的權限。"""
+    t = re.sub(r'((?:src|href|data-src)=")(assets/[^"?#]+)"', lambda m: f'{m[1]}{m[2]}?v={ver(m[2])}"', t)
+    t = re.sub(r'srcset="([^"]+)"', lambda m: 'srcset="' + re.sub(r'(assets/[^\s,?]+)', lambda x: f'{x[1]}?v={ver(x[1])}', m[1]) + '"', t)
+    art = hashlib.sha256(b''.join(p.read_bytes() for d in ('art', 'img/evo') for p in sorted((ROOT / 'assets' / d).iterdir()))).hexdigest()[:8]
+    t = t.replace('<body class="cz-page">', f'<body class="cz-page" data-v="{art}">')
+    return re.sub(r'<a href="(https?://[^"]+)"', r'<a href="\1" rel="noopener noreferrer"', t)
 
 
 SIDE_N = [0]
@@ -142,7 +182,7 @@ def build():
     SIDE_N[0] = 0
     for key, href, _ in PAGES + EXTRA:
         t = (SRC / href).read_text()
-        t = re.sub(r'\{\{HEAD:(.*?)\|(.*?)\}\}', lambda m: head(m.group(1), m.group(2)), t)
+        t = re.sub(r'\{\{HEAD:(.*?)\|(.*?)\}\}', lambda m: head(m.group(1), m.group(2), href), t)
         t = re.sub(r'\{\{NAV:(\w+)\}\}', lambda m: nav(m.group(1)), t)
         if '{{HEARTPATH}}' in t:   # 3D「剪下心形」用的外形
             t = t.replace('{{HEARTPATH}}', re.search(r'<path id="h3-heart"[^>]*/>', (PARTS / 'heart3-defs.svg').read_text()).group(0))
@@ -150,6 +190,7 @@ def build():
             h = re.search(r'id="h3-heart" d="([^"]*)"', (PARTS / 'heart3-defs.svg').read_text()).group(1)
             t = t.replace('{{HALVES}}', ''.join(f'<clipPath id="rc-{k}"><rect x="{x}" y="0" width="100" height="170"/></clipPath><g id="ru-{k}"><path clip-path="url(#rc-{k})" d="{h}"/></g>' for k, x in (('l', -100), ('r', 0))))
         t = re.sub(r'\{\{RAIL:(.*?)\}\}', lambda m: rail(m.group(1), key), t)
+        t = re.sub(r'\{\{CRUMB:(.*?)\}\}', lambda m: crumb(m.group(1)), t)
         t = re.sub(r'\{\{SIDES:(.*?)\|(.*?)\}\}', lambda m: sides(m.group(1), m.group(2)), t)
         t = re.sub(r'\{\{NEXT:(\w+)\}\}', lambda m: next_products(m.group(1)), t)
         t = t.replace('{{FOOT}}', foot())
@@ -169,6 +210,7 @@ def build():
         t = re.sub(r'\{\{PIC:([\w-]+)\|(.*?)\|(.*?)(\|eager)?\}\}', lambda m: pic(m.group(1), m.group(2), m.group(3), bool(m.group(4))), t)
         t = re.sub(r'<table class="ledger[^"]*"[^>]*>.*?</table>', stack, t, flags=re.S)
         assert '{{' not in t, f'{href}: 尚有未替換的模板標記'
+        t = stamp(t)
         (ROOT / href).write_text(t)
         print(f'{href:18s} {len(t):>8,d} bytes')
 

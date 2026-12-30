@@ -1,6 +1,6 @@
-/* 訂製配色：換色、對比檢查、規格單。配色只存在網址的 # 後面，不用 Cookie、不存進瀏覽器。 */
+/* 訂製配色：換色、對比檢查、規格單。配色寫在網址的 # 後面；另外暫存在這個分頁裡，關掉分頁就清除。不用 Cookie，也不傳到任何伺服器。 */
 (() => {
-  const CREAM = '#F5F1E8', INK = '#1D2B4A', LOGO_Y = '#FDDB5D';
+  const CREAM = '#F5F1E8', INK = '#1D2B4A', K100 = '231F20', LOGO_Y = '#FDDB5D';
   const MODELS = {
     1: {
       name: '口布',
@@ -40,12 +40,13 @@
   /* 兩色太像：明度接近，色相也接近（只看明度會誤判粉紅和黃色） */
   const near = (a, b) => ratio(a, b) < 1.4 && Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i])) < 110;
   const isHex = s => /^[0-9a-f]{6}$/i.test(s || '');
+  const part = (v, key) => MODELS[v].parts.find(p => p.key === key);
 
   /* ---------- CMYK：官方色與設計指定色優先，其餘用 FOGRA39 換算表 ---------- */
   const FIXED = {
     FDDB5D: [[0, 15, 70, 0], '系徽官方色'], '595757': [[0, 0, 0, 80], '系徽官方色'], F5F1E8: [[0, 2, 8, 4], '既有規格（淡網）'],
     '7C2032': [[0, 100, 50, 60], '設計指定'], '444343': [[0, 0, 0, 90], '設計指定'], '345E3F': [[65, 0, 70, 65], '設計指定'],
-    FFFFFF: [[0, 0, 0, 0], '紙白，不印墨'],
+    FFFFFF: [[0, 0, 0, 0], '紙白，不印墨'], [K100]: [[0, 0, 0, 100], '單色黑，小字不會疊歪'],
   };
   function lut(h) {
     const L = window.CMYK_LUT; if (!L) return null;
@@ -68,9 +69,10 @@
   const status = $('#cz-status');
 
   function defaults(v) { const s = { v }; MODELS[v].parts.forEach(p => { s[p.key] = p.def; }); return s; }
-  function readHash() {
-    const q = new URLSearchParams(location.hash.slice(1));
-    const v = MODELS[q.get('v')] ? q.get('v') : '2';
+  /* 網址或暫存的內容一律逐項比對清單，不認得的就丟掉，不會直接放進頁面 */
+  function readState(text) {
+    const q = new URLSearchParams(text);
+    const v = Object.hasOwn(MODELS, q.get('v') || '') ? q.get('v') : '2';
     const s = defaults(v);
     MODELS[v].parts.forEach(p => {
       const val = q.get(p.key);
@@ -78,10 +80,13 @@
     });
     return s;
   }
+  const KEEP = 'thuhm-custom';
+  const box = { get: () => { try { return sessionStorage.getItem(KEEP); } catch { return null; } }, set: v => { try { sessionStorage.setItem(KEEP, v); } catch { /* 無痕模式可能不給存，不影響使用 */ } } };
   function writeHash() {
     const q = new URLSearchParams();
     Object.entries(state).forEach(([k, val]) => q.set(k, val));
     history.replaceState(null, '', '#' + q.toString());
+    box.set(q.toString());
   }
 
   /* ---------- 選項介面 ---------- */
@@ -97,13 +102,13 @@
       p.options.forEach(([label, val]) => {
         const id = `o-${p.key}-${val}`;
         box.insertAdjacentHTML('beforeend', p.kind === 'pic'
-          ? `<label class="cz-pic"><input type="radio" name="${p.key}" value="${val}" id="${id}"><img src="assets/img/evo/${p.key === 'weave' ? 'weave-' : ''}${val}-t.webp" alt="" width="90" height="${p.key === 'weave' ? 90 : 108}"><span>${label}</span></label>`
+          ? `<label class="cz-pic"><input type="radio" name="${p.key}" value="${val}" id="${id}"><img src="assets/img/evo/${p.key === 'weave' ? 'weave-' : ''}${val}-t.webp?v=${page.dataset.v}" alt="" width="90" height="${p.key === 'weave' ? 90 : 108}"><span>${label}</span></label>`
           : p.kind
           ? `<label class="cz-pill"><input type="radio" name="${p.key}" value="${val}" id="${id}"><span>${label}</span></label>`
-          : `<label class="cz-sw" title="${label}"><input type="radio" name="${p.key}" value="${val}" id="${id}"><span class="dot" style="--c:#${val}"></span><span class="vh">${label}</span></label>`);
+          : `<label class="cz-sw" data-tip="${label}"><input type="radio" name="${p.key}" value="${val}" id="${id}"><span class="dot" style="--c:#${val}"></span><span class="vh">${label}</span></label>`);
       });
       if (p.custom) {
-        box.insertAdjacentHTML('beforeend', `<label class="cz-sw cz-custom" title="自訂顏色"><input type="radio" name="${p.key}" value="custom"><span class="dot"></span><span class="vh">自訂顏色</span></label><label class="cz-picker"><span>自訂</span><input type="color" data-for="${p.key}" aria-label="${p.name}的自訂顏色"></label>`);
+        box.insertAdjacentHTML('beforeend', `<label class="cz-sw cz-custom" data-tip="自訂顏色"><input type="radio" name="${p.key}" value="custom"><span class="dot"></span><span class="vh">自訂顏色</span></label><label class="cz-picker"><span>自訂</span><input type="color" data-for="${p.key}" aria-label="${p.name}的自訂顏色"></label>`);
       }
       partsBox.appendChild(fs);
     });
@@ -139,7 +144,7 @@
       loaded[k] = want;
       try {
         const id = `${k}-${want}`;
-        art[id] ??= await fetch(`assets/art/${id}.svg`).then(r => { if (!r.ok) throw 0; return r.text(); });
+        art[id] ??= await fetch(`assets/art/${id}.svg?v=${page.dataset.v}`).then(r => { if (!r.ok) throw 0; return r.text(); });
         if (state[k] === want) box.innerHTML = art[id];
       } catch { loaded[k] = ''; status.textContent = '圖案沒有下載成功，請再點一次。'; }
     }
@@ -170,14 +175,16 @@
       st.setProperty('--cz-line', l);
       const onG = ratio(g, CREAM) >= 4.5 ? CREAM : (ratio(g, '#595757') >= 4.5 ? '#595757' : INK);
       st.setProperty('--cz-on-ground', onG);
-      if (onG !== CREAM) notes.push(['info', `底色偏淺，謝詞文字自動改成深色（對比 ${fmt(ratio(g, onG))}:1）。`]);
+      const rt = ratio(g, onG);
+      if (rt < 4.5) notes.push(['warn', `系名與內頁文字對底色只有 ${fmt(rt)}:1，印出來不容易讀。建議換深一點或淺一點的底色。`]);
+      else if (onG !== CREAM) notes.push(['info', `底色偏淺，系名與內頁文字自動改成深色，對比 ${fmt(rt)}:1，印出來看得清楚。`]);
+      else notes.push(['ok', `系名與內頁文字對底色 ${fmt(rt)}:1，印出來看得清楚。`]);
       st.setProperty('--cz-mark', ratio(g, CREAM) >= 3 ? g : (ratio(l, CREAM) >= 3 ? l : '#595757'));
       const r = ratio(g, l);
-      if (r >= 6) notes.push(['ok', `系名與織紋對底色 ${fmt(r)}:1，很清楚。`]);
-      else if (r >= 4) notes.push(['info', `系名對底色 ${fmt(r)}:1，看得清楚；織紋會比較含蓄。`]);
-      else {
-        const best = MODELS[2].parts[1].options.map(o => [o, ratio(g, '#' + o[1])]).sort((a, b) => b[1] - a[1])[0];
-        notes.push(['warn', `系名對底色只有 ${fmt(r)}:1，會看不清楚。`, best[0]]);
+      const need = state.weave === 'words' ? 4 : 2;
+      if (r < need) {
+        const best = part(2, 'line').options.map(o => [o, ratio(g, '#' + o[1])]).sort((a, b) => b[1] - a[1])[0];
+        notes.push(['warn', state.weave === 'words' ? '布紋和底色太接近，藏在裡面的那句話會找不到。' : '布紋和底色太接近，印出來會看不到。', best[0]]);
       }
       if (near(g, CREAM)) notes.push(['warn', '底色太淺，奶油色的心形會和底色混在一起。']);
     }
@@ -216,9 +223,9 @@
     const css = getComputedStyle(page), v = k => css.getPropertyValue(k).trim().replace('#', '').toUpperCase();
     const list = state.v === '1'
       ? [['外層底色', state.body], ['外層細格紋', state.tex === '0' ? null : v('--cz-grid')], ['明細卡', state.card],
-         ['封面、背面與內頁文字', v('--cz-on-body')], ['明細卡文字', '1D2B4A'], ['實發金額', v('--cz-accent')], ['系徽黃圓、卡片圓點', 'FDDB5D'], ['系徽筆刷', '595757']]
+         ['封面、背面與內頁文字', v('--cz-on-body')], ['明細卡文字', K100], ['實發金額', v('--cz-accent')], ['系徽黃圓、卡片圓點', 'FDDB5D'], ['系徽筆刷', '595757']]
       : [['底色', state.ground], ['布紋（45% 網）', state.line], ['實發金額、謹致與底線', v('--cz-mark')], ['心形、明細卡', 'F5F1E8'],
-         ['正面系名、背面聯絡資訊、內頁文字', v('--cz-on-ground')], ['明細卡文字', '1D2B4A'],
+         ['正面系名、背面聯絡資訊、內頁文字', v('--cz-on-ground')], ['明細卡文字', K100],
          [LAYERS[state.motif][0], state.motif === 'tea' ? 'FDDB5D' : `${state.ground}`, LAYERS[state.motif][1]], ['系徽黃圓', 'FDDB5D'], ['系徽筆刷', '595757']];
     $('#cz-cmyk').innerHTML = list.filter(r => r[1]).map(([name, h, note]) => {
       const [k, src] = cmyk(h);
@@ -263,15 +270,25 @@
     $('#cz-print-meta').textContent = `${MODELS[state.v].name}　列印日期 ${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}　配色連結 ${location.href}`;
     window.print();
   });
-  $('#cz-reset').addEventListener('click', () => { state = defaults(state.v); syncInputs(); update(); status.textContent = '已恢復原版。'; });
-  window.addEventListener('hashchange', () => { const s = readHash(); if (s.v !== state.v) { state = s; renderParts(); } else { state = s; syncInputs(); } swapArt(); apply(); showView(); });
+  /* 恢復原版之後可以反悔 */
+  $('#cz-reset').addEventListener('click', () => {
+    const before = { ...state };
+    state = defaults(state.v); syncInputs(); update();
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'cz-fix'; b.textContent = '復原';
+    b.addEventListener('click', () => { state = before; renderParts(); update(); status.textContent = '已經換回你剛剛選的樣子。'; $('#cz-reset').focus(); });
+    status.replaceChildren('已恢復原版。', b);
+  });
+  window.addEventListener('hashchange', () => { const s = readState(location.hash.slice(1)); if (s.v !== state.v) { state = s; renderParts(); } else { state = s; syncInputs(); } swapArt(); apply(); showView(); });
 
   /* 列印時自動展開送印規格 */
   const spec = $('#cz-print-spec'); let was = false;
   window.addEventListener('beforeprint', () => { was = spec.open; spec.open = true; });
   window.addEventListener('afterprint', () => { spec.open = was; });
 
-  state = readHash();
+  const kept = !location.hash && box.get();
+  state = readState(kept || location.hash.slice(1));
   renderParts();
   update();
+  if (kept) status.textContent = '已接回你上次選的樣子。';
 })();

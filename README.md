@@ -31,13 +31,15 @@ python3 -m http.server 8765
 ## 專案結構
 
 ```
-index.html  envelope.html  toothbrush.html  sachet.html   ← 由 tools/build_site.py 產生，請勿直接修改
+index.html  envelope.html  toothbrush.html  sachet.html  customize.html  privacy.html   ← 由 tools/build_site.py 產生，請勿直接修改
 src/                      頁面模板（要改文字請改這裡）
   partials/               共用片段：酬勞袋 3D 零件、牙刷盒與香包示意圖
 assets/
   css/site.css            全站視覺系統（系徽黃＋系徽深灰）
   css/viewer.css          3D 產品檢視器
-  js/story.js            全站：本頁目錄、新舊信封比較
+  js/guard.js             防止本站被別的網站嵌入冒用
+  js/story.js             全站：章節列、麵包屑選單、新舊信封比較
+  js/customize.js         訂製頁：換圖案與顏色、可讀性檢查、規格單
   js/viewer.js            3D 產品檢視器（旋轉、縮放、摺疊步驟、配色切換）
   img/env/                酬勞袋每一面的圖片（由 tools/render_faces.py 產生）
   img/evo/                設計演變與織紋選擇（`-t.webp` 是訂製頁縮圖）
@@ -49,6 +51,9 @@ docs/
   process.md              設計過程與主要決策
 tools/
   build_site.py           組裝網站
+  outline_text.py         把信封圖稿的文字轉成外框（改字後要跑）
+  render_open.py          口布打開後的平面圖
+  render_share.py         貼網址時出現的分享縮圖
   render_faces.py         把酬勞袋向量稿轉成 3D 與內頁用的圖片（向量稿改過才需要跑）
   shot.py                 開發用截圖（需要 Playwright）
   envelope-model/         酬勞袋 3D 模型的原始生成腳本（存檔）
@@ -69,6 +74,6 @@ tools/
 
 ## 授權
 
-程式碼採 MIT 授權；產品設計、圖面與文字內容保留所有權利。系徽為東海大學所有。詳見 `LICENSE`。
+程式碼、產品設計、圖面與文字內容均保留所有權利。系徽為東海大學所有。詳見 `LICENSE`。
 
 本網站為課程設計提案，圖面皆為模擬示意，實際成品以打樣為準。
