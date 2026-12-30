@@ -24,7 +24,7 @@
           options: [['H、M 交錯', 'hm'], ['最初的織布紋', 'b'], ['H、M 共用直柱', 'shared'], ['藏一句話', 'words']] },
         { key: 'ground', name: '底色', hint: '信封的滿版顏色，心裡的圖案會跟著變', custom: true, def: '0066A1',
           options: [['東海藍', '0066A1'], ['款待酒紅', '7C2032'], ['墨炭灰', '444343'], ['相思墨綠', '345E3F'], ['夜幕藍', '1D2B4A']] },
-        { key: 'line', name: '織紋色', hint: '布紋、系名與背面英文', def: 'FDDB5D',
+        { key: 'line', name: '織紋色', hint: '布紋與正面系名', def: 'FDDB5D',
           options: [['系徽黃', 'FDDB5D'], ['奶油', 'F5F1E8'], ['系徽深灰', '595757'], ['純白', 'FFFFFF']] },
       ],
     },
@@ -217,8 +217,8 @@
     const list = state.v === '1'
       ? [['外層底色', state.body], ['外層細格紋', state.tex === '0' ? null : v('--cz-grid')], ['明細卡', state.card],
          ['封面與謝詞文字', v('--cz-on-body')], ['明細卡文字', '1D2B4A'], ['實發金額', v('--cz-accent')], ['系徽黃圓、卡片圓點', 'FDDB5D'], ['系徽筆刷', '595757']]
-      : [['底色', state.ground], ['布紋（45% 網）、系名與背面英文', state.line], ['實發金額', v('--cz-mark')], ['心形、明細卡', 'F5F1E8'],
-         ['謝詞文字', v('--cz-on-ground')], ['明細卡文字', '1D2B4A'],
+      : [['底色', state.ground], ['布紋（45% 網）、正面系名', state.line], ['實發金額、心裡的英文', v('--cz-mark')], ['心形、明細卡', 'F5F1E8'],
+         ['謝詞、背面聯絡資訊', v('--cz-on-ground')], ['明細卡文字', '1D2B4A'],
          [LAYERS[state.motif][0], state.motif === 'tea' ? 'FDDB5D' : `${state.ground}`, LAYERS[state.motif][1]], ['系徽黃圓', 'FDDB5D'], ['系徽筆刷', '595757']];
     $('#cz-cmyk').innerHTML = list.filter(r => r[1]).map(([name, h, note]) => {
       const [k, src] = cmyk(h);
