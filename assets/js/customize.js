@@ -179,12 +179,13 @@
       if (rt < 4.5) notes.push(['warn', `系名與內頁文字對底色只有 ${fmt(rt)}:1，印出來不容易讀。建議換深一點或淺一點的底色。`]);
       else if (onG !== CREAM) notes.push(['info', `底色偏淺，系名與內頁文字自動改成深色，對比 ${fmt(rt)}:1，印出來看得清楚。`]);
       else notes.push(['ok', `系名與內頁文字對底色 ${fmt(rt)}:1，印出來看得清楚。`]);
-      st.setProperty('--cz-mark', ratio(g, CREAM) >= 3 ? g : (ratio(l, CREAM) >= 3 ? l : '#595757'));
-      const r = ratio(g, l);
-      const need = state.weave === 'words' ? 4 : 2;
-      if (r < need) {
+      st.setProperty('--cz-mark', ratio(g, CREAM) >= 3 ? g : (state.weave !== 'words' && ratio(l, CREAM) >= 3 ? l : '#595757'));
+      /* 藏一句話：整片用和內文一樣的白，不搶色，所以不必選織紋色 */
+      const words = state.weave === 'words';
+      form.querySelector('input[name="line"]').closest('fieldset').hidden = words;
+      if (!words && ratio(g, l) < 2) {
         const best = part(2, 'line').options.map(o => [o, ratio(g, '#' + o[1])]).sort((a, b) => b[1] - a[1])[0];
-        notes.push(['warn', state.weave === 'words' ? '布紋和底色太接近，藏在裡面的那句話會找不到。' : '布紋和底色太接近，印出來會看不到。', best[0]]);
+        notes.push(['warn', '布紋和底色太接近，印出來會看不到。', best[0]]);
       }
       if (near(g, CREAM)) notes.push(['warn', '底色太淺，奶油色的心形會和底色混在一起。']);
     }
@@ -212,6 +213,7 @@
     const rows = [`<tr><th scope="row">款式</th><td colspan="2">${m.name}</td></tr>`];
     m.parts.forEach(p => {
       const val = state[p.key];
+      if (p.key === 'line' && state.weave === 'words') return;
       rows.push(p.kind
         ? `<tr><th scope="row">${p.name}</th><td colspan="2">${nameOf(p, val)}</td></tr>`
         : `<tr><th scope="row">${p.name}</th><td><span class="chip" style="--c:#${val}"></span>${nameOf(p, val)}</td><td class="num-tab">#${val}<br><small>${fmtK(cmyk(val)[0])}</small></td></tr>`);
@@ -224,7 +226,7 @@
     const list = state.v === '1'
       ? [['外層底色', state.body], ['外層細格紋', state.tex === '0' ? null : v('--cz-grid')], ['明細卡', state.card],
          ['封面、背面與內頁文字', v('--cz-on-body')], ['明細卡文字', K100], ['實發金額', v('--cz-accent')], ['系徽黃圓、卡片圓點', 'FDDB5D'], ['系徽筆刷', '595757']]
-      : [['底色', state.ground], ['布紋（45% 網）', state.line], ['實發金額、謹致與底線', v('--cz-mark')], ['心形、明細卡', 'F5F1E8'],
+      : [['底色', state.ground], state.weave === 'words' ? ['布紋', v('--cz-on-ground'), '底紋 33% 網，藏的字 72% 網'] : ['布紋（45% 網）', state.line], ['實發金額、謹致與底線', v('--cz-mark')], ['心形、明細卡', 'F5F1E8'],
          ['正面系名、背面聯絡資訊、內頁文字', v('--cz-on-ground')], ['明細卡文字', K100],
          [LAYERS[state.motif][0], state.motif === 'tea' ? 'FDDB5D' : `${state.ground}`, LAYERS[state.motif][1]], ['系徽黃圓', 'FDDB5D'], ['系徽筆刷', '595757']];
     $('#cz-cmyk').innerHTML = list.filter(r => r[1]).map(([name, h, note]) => {
