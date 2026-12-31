@@ -126,7 +126,7 @@ def sides(guest, host):
 
 
 NEXT = {
-    'envelope': ('toothbrush.html', '下一位客人：出門住宿的高中生', '旅館不再擺牙刷了，他們怎麼辦？', '看旅行牙刷盒', '{{PART:toothbrush-hero.svg}}'),
+    'envelope': ('toothbrush.html', '下一位客人：出門住宿的高中生', '旅館不再擺牙刷了，他們怎麼辦？', '看旅行牙刷盒', '{{TB:hero|340px|deco}}'),
     'toothbrush': ('sachet.html', '最後一位客人：系上自己', '照顧別人的人，記得自己是什麼味道嗎？', '看系の味道', '{{SCENT:group|340px|deco}}'),
     'sachet': ('index.html#epilogue', '三位客人都見過了', '接下來，想請系上一起決定三件事。', '看要決定的事', '<span class="next-env">{{PIC:heart-front||200px}}{{PIC:pocket-front||200px}}</span>'),
 }
@@ -152,10 +152,29 @@ def pic(name, alt, sizes, eager=False):
 
 SCENT_ALT = {
     'group': '系の味道四件產品：相思木蓋的厚底玻璃擴香杯、插在木座上的三色香片卡、摺成三層的亞麻香包、相思木蓋的精油滾珠',
-    'diffuser': '藤枝擴香：厚底玻璃杯裝著茶湯色的香，相思木杯蓋，放在深灰陶托上',
-    'cards': '香片卡：米白棉紙卡壓著四道茶湯弧線，插在綠、茶、酒紅三色斜口卡套裡，立在相思木座上',
+    'diffuser': '藤枝擴香：厚底玻璃杯裝著淡綠茶色的香，相思木杯蓋，放在深灰陶托上',
+    'cards': '香片卡：米白棉紙卡壓著四道茶湯弧線，插在茶綠、暖黃、酒紅三色斜口卡套裡，立在相思木座上',
     'sachet': '衣櫃香包：亞麻布斜斜摺出由淺到深的四層，縫線外露，上方有相思木珠和酒紅掛繩',
-    'roller': '精油滾珠：茶色玻璃瓶、金色細環、相思木瓶蓋，一瓶立著，一瓶打開露出鋼珠'}
+    'roller': '精油滾珠：淡綠玻璃瓶、金色細環、相思木瓶蓋，一瓶立著，一瓶打開露出鋼珠'}
+
+
+TB_ALT = {
+    'hero': '旅行牙刷盒三種樣子：闔起來的白色膠囊；打開後露出木柄牙刷和牙膏；上蓋倒過來當杯子，放在摺好的毛巾上',
+    'closed': '闔起來的旅行牙刷盒，霧面白膠囊，底部一行很小的字', 'open': '打開上蓋，裡面有木柄牙刷和一條旅行牙膏',
+    'cup': '上蓋倒過來就是漱口杯', 'brush': '當刷具筒：插著兩支化妝刷和一支筆', 'wash': '打開的盒子，旁邊是倒過來當漱口杯的上蓋'}
+TB_SIZE = {'hero': (1500, 1016), 'wash': (720, 720)}
+
+
+def tb(spec):
+    """旅行牙刷盒圖。{{TB:名稱|顯示寬度|eager 或 deco}}，由 tools/scent 同一支程式算出"""
+    name, sizes, mode = (spec.split('|') + ['', ''])[:3]
+    alt = '' if mode == 'deco' else TB_ALT[name]
+    load = ' fetchpriority="high"' if mode == 'eager' else ' loading="lazy"'
+    w, h = TB_SIZE.get(name, (540, 720))
+    if name == 'hero':
+        return (f'<img src="assets/img/tb/hero-s.webp" srcset="assets/img/tb/hero-s.webp 750w, assets/img/tb/hero.webp 1500w" sizes="{sizes}" '
+                f'alt="{alt}" width="{w}" height="{h}"{load}>')
+    return f'<img src="assets/img/tb/{name}.webp" alt="{alt}" width="{w}" height="{h}"{load}>'
 
 
 def scent(spec):
@@ -228,6 +247,7 @@ def build():
         t = re.sub(r'\{\{PART:([\w.-]+)\}\}', lambda m: unique((PARTS / m.group(1)).read_text(), m.group(1)), t)
         t = re.sub(r'\{\{PIC:([\w-]+)\|(.*?)\|(.*?)(\|eager)?\}\}', lambda m: pic(m.group(1), m.group(2), m.group(3), bool(m.group(4))), t)
         t = re.sub(r'<table class="ledger[^"]*"[^>]*>.*?</table>', stack, t, flags=re.S)
+        t = re.sub(r'\{\{TB:(.*?)\}\}', lambda m: tb(m.group(1)), t)
         t = re.sub(r'\{\{SCENT:(.*?)\}\}', lambda m: scent(m.group(1)), t)
         assert '{{' not in t, f'{href}: 尚有未替換的模板標記'
         t = stamp(t)

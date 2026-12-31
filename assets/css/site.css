@@ -135,7 +135,7 @@ figcaption { font-size: var(--t-s); color: var(--ink-2); margin-top: 12px; }
 /* 牙刷盒三種用法 */
 .uses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 3vw, 40px); }
 .uses figure { margin: 0; }
-.uses svg { display: block; width: 100%; height: clamp(260px, 26vw, 360px); background: var(--stage); padding: 20px 0 8px; }
+.uses img { display: block; width: 100%; height: clamp(260px, 28vw, 380px); object-fit: contain; background: var(--stage); padding: 16px 0 8px; }
 .uses h3 { margin-top: 16px; }
 .uses figcaption { margin-top: 0; font-size: 16px; }
 @media (max-width: 720px) { .uses { grid-template-columns: 1fr; } }
@@ -697,13 +697,17 @@ body.railed { --nav-h: 52px; }
 .closeup ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 3vw, 44px) clamp(20px, 2.4vw, 32px); }
 .zoom { aspect-ratio: 16 / 10; overflow: hidden; position: relative; background: #7C2032; }
 .zoom img { position: absolute; max-width: none; height: auto; }
-.z1 img { width: 118%; left: -12%; top: 0; } .z2 img { width: 250%; left: -138%; top: -154%; }
+.z1 img { width: 118%; left: -12%; top: 0; } .z2 img { width: 250%; left: -138%; top: -166%; }
 .z3 img { width: 100%; height: 100%; left: 0; top: 0; } .z4 img { width: 122%; left: -14%; bottom: 0; }
 .closeup h3 { margin: 16px 0 4px; } .closeup li p { margin: 0; }
 
 /* 系の味道：四件產品站在同一條地平線上，說明對齊在各自下面 */
 .shelf { list-style: none; margin: 0; padding: clamp(12px, 2vw, 28px) clamp(16px, 2.6vw, 40px) clamp(28px, 3vw, 44px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(12px, 2vw, 32px); background: #FBF3D2; text-align: center; }
 .shelf img { width: 100%; height: auto; }
+.shelf.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.shelf.is-three img { max-width: 300px; margin-inline: auto; }
+.shelf.is-sun { background: var(--yellow); }
+@media (max-width: 720px) { .shelf.is-three { grid-template-columns: 1fr; row-gap: 32px; } .shelf.is-three img { max-width: 220px; } }
 .shelf h3 { margin: 4px 0 4px; }
 .shelf p { margin: 0; line-height: 1.7; text-wrap: balance; }
 .note.is-c { text-align: center; margin: 14px 0 0; }
@@ -712,7 +716,7 @@ body.railed { --nav-h: 52px; }
 
 /* 物件一字排開，說明對齊在各自下面 */
 .lineup { margin: 0; }
-.lineup svg { width: 100%; height: auto; max-height: 480px; }
+.lineup svg, .lineup img { width: 100%; height: auto; max-height: 480px; object-fit: contain; }
 .lineup ul { list-style: none; max-width: 760px; margin: 22px auto 0; padding: 0; display: grid; gap: clamp(16px, 2.4vw, 36px); text-align: center; }
 .lineup b { display: block; font-size: var(--t-h3); }
 .lineup li { line-height: 1.7; text-wrap: balance; }
@@ -771,7 +775,7 @@ body.railed { --nav-h: 52px; }
 .opts figcaption { margin-top: 8px; color: var(--ink); }
 .opts img, .opts svg { height: calc(100% - 36px); width: auto; margin-inline: auto; }
 .opts.is-env img { box-shadow: 0 6px 12px rgba(0, 0, 0, .2); }
-.is-draft svg { filter: grayscale(1) contrast(.6); opacity: .45; }
+.is-draft svg, .is-draft img { filter: grayscale(1) contrast(.6); opacity: .45; }
 .is-scent figure { flex: 1; }
 .is-scent i { flex: 1; border-radius: 50% 50% 0 0 / 14% 14% 0 0; background: linear-gradient(var(--a) 34%, #fff 34% 36%, var(--b) 36% 66%, #fff 66% 68%, var(--c) 68%); }
 
@@ -782,6 +786,7 @@ body.railed { --nav-h: 52px; }
 .cup-art p { margin: calc(var(--gap) - var(--dome)) 0 0; padding: 34px 22px calc(26px + var(--dome)); font-size: var(--t-h3); font-weight: 700; line-height: 1.5; color: #3B3939; text-align: center; border-radius: 50% 50% 0 0 / var(--dome) var(--dome) 0 0; -webkit-mask: radial-gradient(50% var(--dome) at 50% 100%, transparent 98%, #000 100%); mask: radial-gradient(50% var(--dome) at 50% 100%, transparent 98%, #000 100%); }
 .cup-art p:first-child { margin-top: 0; }
 .cup-art p:last-child { padding-bottom: 34px; -webkit-mask: none; mask: none; }
+.pick { display: inline-block; margin-left: 10px; padding: 1px 10px; background: var(--yellow); font-size: var(--t-s); font-weight: 700; vertical-align: .2em; }
 .cup-art small { display: block; font-weight: 400; color: inherit; }
 .cup-art .deep { color: #fff; }
 .cup h3 { margin: 18px 0 4px; font-size: clamp(22px, 2vw, 27px); } .cup > p { margin: 0; }
