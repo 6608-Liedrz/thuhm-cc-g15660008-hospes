@@ -14,7 +14,9 @@
     {{PIC:heart-front|替代文字|顯示寬度|eager}}  信封圖片，自動配大小兩種尺寸
 """
 import hashlib
+import json
 import re
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -188,6 +190,105 @@ def scent(spec):
     return f'<img src="assets/img/scent/{name}.webp" alt="{alt}" width="640" height="840"{load}>'
 
 
+INLINE = r'(?:a|b|i|em|small|span|kbd|cite)'
+SKIP = ('vh', 'w-text', 'swap', 'last-line-raw', 'f-num', 'brand', 'pick')
+
+
+def clauses(t, marks):
+    """把一段 HTML 依標點切開；標籤（連結、粗體）裡面不切，標點跟著前一句走"""
+    out, cur, depth = [], '', 0
+    for tok in re.findall(r'<[^>]+>|&[a-z#0-9]+;|[^<]', t):
+        if tok.startswith('<'):
+            depth += -1 if tok.startswith('</') else (0 if tok.startswith(('<br', '<wbr')) else 1)
+            cur += tok
+            continue
+        if depth == 0 and out and not cur and tok in '」』）〉》，。；？！：':      # 標點後面的下引號要留在同一行
+            out[-1] += tok
+            continue
+        cur += tok
+        if depth == 0 and tok in marks:
+            out.append(cur); cur = ''
+    if cur.strip():
+        out.append(cur)
+    return out
+
+
+WORDS = {}
+
+
+def learn(pages):
+    """用 Node 內建的中文斷詞（Intl.Segmenter）先把全站句子斷好；沒有 Node 就跳過，只少了「不拆詞」這一層"""
+    runs = sorted({x for t in pages for x in re.findall(r'[\u4e00-\u9fffの]{2,}', re.sub(r'<(style|script|svg)\b.*?</\1>', '', t, flags=re.S))})
+    js = ('const s=new Intl.Segmenter("zh-Hant",{granularity:"word"});let d="";process.stdin.on("data",c=>d+=c).on("end",()=>'
+          'console.log(JSON.stringify(JSON.parse(d).map(x=>[...s.segment(x)].map(y=>y.segment)))))')
+    try:
+        got = json.loads(subprocess.run(['node', '-e', js], input=json.dumps(runs), capture_output=True, text=True, check=True).stdout)
+    except (OSError, subprocess.CalledProcessError):
+        return
+    fixed = json.loads((ROOT / 'tools/words.json').read_text())
+    for run, seg in zip(runs, got):
+        cut, n = set(), 0
+        for w in seg:
+            n += len(w); cut.add(n)
+        for w in fixed:                                  # 專有名詞不拆
+            i = run.find(w)
+            while i >= 0:
+                cut -= set(range(i + 1, i + len(w))); i = run.find(w, i + 1)
+        out = ''
+        for i, ch in enumerate(run):
+            # 行首不放「的、了」這類虛字；行尾不留單獨一個字
+            if i in cut and ch not in '的了嗎呢吧著過得地們裡上下中後前時們' and i >= 2 and len(run) - i >= 2:
+                out += '<wbr>'
+            out += ch
+        WORDS[run] = out
+
+
+def words(t):
+    """只在詞與詞之間允許換行"""
+    return ''.join(x if x.startswith('<') else re.sub(r'[\u4e00-\u9fffの]{2,}', lambda m: WORDS.get(m[0], m[0]), x) for x in re.split(r'(<[^>]+>)', t))
+
+
+def verse(t):
+    """換行照著語氣走：主文（.lead、.hook）一句一行；其他文字放不下時，只在標點處換行。"""
+    plain = lambda x: re.sub(r'<[^>]+>|\s', '', x)
+
+    def one(m):
+        tag, attr, inner = m[1], m[2] or '', m[3]
+        cls = re.search(r'class="([^"]*)"', attr)
+        names = cls[1].split() if cls else []
+        if ' id=' in attr and tag not in ('h1', 'h2', 'h3') or 'aria-live' in attr or set(names) & set(SKIP):
+            return m[0]
+        if re.search(r'<(?!/?' + INLINE + r'\b)', inner) or not re.search(r'[\u4e00-\u9fff]', plain(inner)):
+            return m[0]
+        poem = 'lead' in names and 'flow' not in names
+        attr2 = re.sub(r'class="', 'class="zh ', attr, count=1) if cls else attr + ' class="zh"'
+        lead = ''
+        if not poem and (k := re.match(r'\s*<(b|small)\b[^>]*>[^<]*</\1>', inner)):       # 開頭的小標不併進句子
+            lead, inner = k[0], inner[k.end():]
+        parts = clauses(inner, '，。；？！：' if poem else '，。；？！：' if tag in ('h2', 'h3') else '，。；？！：、')
+        if not poem:                                 # 頓號隔開的短詞（摺、斟、備、迎）連在一起
+            joined = []
+            for x in parts:
+                if joined and plain(joined[-1])[-1:] == '、' and (len(plain(x)) <= 4 or len(plain(joined[-1])) <= 4):
+                    joined[-1] += x
+                else:
+                    joined.append(x)
+            parts = joined
+        if poem:                                     # 太短的開頭（四個字以內）和下一句同一行
+            merged = []
+            for x in parts:
+                if merged and len(plain(merged[-1])) <= 5 and merged[-1][-1] == '，':
+                    merged[-1] += x
+                else:
+                    merged.append(x)
+            parts = merged
+        if len(parts) < 2:
+            return f'<{tag}{attr2}>{lead}{words(inner)}</{tag}>'
+        c = 'vl' if poem else 'ph'
+        return f'<{tag}{attr2}>{lead}' + ''.join(f'<span class="{c}">{words(x.strip())}</span>' for x in parts) + f'</{tag}>'
+    return re.sub(r'<(p|li|dd|td|figcaption|h2|h3)((?:\s[^>]*)?)>((?:(?!<(?:p|li|dd|td|figcaption|h2|h3|ul|ol|div|svg|img)\b).)*?)</\1>', one, t, flags=re.S)
+
+
 def stack(m):
     """表格在手機改成一筆一張直排卡：把欄名寫進每一格的 data-th"""
     t = m.group(0)
@@ -218,6 +319,7 @@ def foot():
 
 def build():
     SIDE_N[0] = 0
+    done = []
     for key, href, _ in PAGES + EXTRA:
         t = (SRC / href).read_text()
         t = re.sub(r'\{\{HEAD:(.*?)\|(.*?)\}\}', lambda m: head(m.group(1), m.group(2), href), t)
@@ -250,6 +352,11 @@ def build():
         t = re.sub(r'\{\{TB:(.*?)\}\}', lambda m: tb(m.group(1)), t)
         t = re.sub(r'\{\{SCENT:(.*?)\}\}', lambda m: scent(m.group(1)), t)
         assert '{{' not in t, f'{href}: 尚有未替換的模板標記'
+        done.append((href, t))
+    learn([t for _, t in done])                          # 全部頁面組好之後，再一起斷詞、斷句
+    for href, t in done:
+        h, body = t.split('<body', 1)
+        t = h + '<body' + ''.join(x if x.startswith('<nav') else verse(x) for x in re.split(r'(<nav\b.*?</nav>)', body, flags=re.S))   # 選單不斷句
         t = stamp(t)
         (ROOT / href).write_text(t)
         print(f'{href:18s} {len(t):>8,d} bytes')

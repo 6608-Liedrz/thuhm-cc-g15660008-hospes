@@ -781,6 +781,11 @@ body.railed { --nav-h: 52px; }
 
 /* 氣味：字寫在杯中的層次裡 */
 .cups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 3vw, 44px); }
+/* 換行照著語氣走（由 build_site.py 的 verse() 自動加上）：vl 一句一行；ph 放不下才換，而且只在標點處換 */
+.vl { display: block; }
+.ph { display: inline-block; }
+.zh { word-break: keep-all; overflow-wrap: anywhere; }          /* 不把一個詞拆成兩行 */
+
 /* 三層分開浮著：每一層上緣拱起、下緣用同一條弧線挖空，間距處處一樣寬，底下沒有白底 */
 .cup-art { --dome: 28px; --gap: 12px; }
 .cup-art p { margin: calc(var(--gap) - var(--dome)) 0 0; padding: 34px 22px calc(26px + var(--dome)); font-size: var(--t-h3); font-weight: 700; line-height: 1.5; color: #3B3939; text-align: center; border-radius: 50% 50% 0 0 / var(--dome) var(--dome) 0 0; -webkit-mask: radial-gradient(50% var(--dome) at 50% 100%, transparent 98%, #000 100%); mask: radial-gradient(50% var(--dome) at 50% 100%, transparent 98%, #000 100%); }
