@@ -312,6 +312,7 @@ def foot():
 <p><strong>東海大學餐旅管理學系・餐旅文創研究</strong>　期末產品發表　2026.12.17</p>
 <p>指導老師：朱惠玲老師　設計與報告：立言</p>
 <p>本網站為課程設計提案，圖面皆為模擬示意，實際成品以打樣為準。</p>
+<p>© 2026 立言。保留所有權利。系徽為東海大學所有。</p>
 </div>
 <nav aria-label="頁尾連結"><a href="index.html">首頁</a><a href="envelope.html">酬勞袋</a><a href="toothbrush.html">牙刷盒</a><a href="sachet.html">系の味道</a><a href="customize.html">訂製</a><a href="privacy.html">隱私與 Cookie</a><a href="{REPO}">GitHub</a></nav>
 </div></footer>'''
